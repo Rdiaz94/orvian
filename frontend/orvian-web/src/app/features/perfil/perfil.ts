@@ -1,15 +1,21 @@
 // Utilidades de Angular
+import { toSignal } from '@angular/core/rxjs-interop';
+// Utilidades de Angular
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 // Formularios reactivos
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 // Navegación entre pantallas
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 // Servicios de la API
 import { PerfilApi } from '../../core/api/perfil.service';
 import { ResumenApi } from '../../core/api/resumen.service';
 // Servicio de sesión
 import { AuthService } from '../../core/auth.service';
+// Validación de contraseñas comunes
+import { noEsComun } from '../../core/fortaleza';
+// Medidor de fortaleza de la contraseña
+import { MedidorClave } from '../../shared/medidor-clave';
 // Conversión de errores en mensajes
 import { mensajeDeError, problemaDe } from '../../core/errores';
 // Tipos de datos
@@ -30,7 +36,7 @@ function coincidenContrasenas(grupo: AbstractControl): ValidationErrors | null {
   // Nombre de la etiqueta HTML
   selector: 'app-perfil',
   // Módulos que usa su plantilla
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, MedidorClave],
   // Archivo de la plantilla
   templateUrl: './perfil.html',
 })
@@ -87,12 +93,15 @@ export class PerfilPage implements OnInit {
       // La contraseña actual es obligatoria
       actual: ['', [Validators.required]],
       // La contraseña nueva debe tener entre 8 y 72 caracteres
-      nueva: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      nueva: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), noEsComun]],
       // La confirmación es obligatoria
       confirmacion: ['', [Validators.required]],
     },
     { validators: [coincidenContrasenas] },
   );
+
+  // Contraseña nueva que se está escribiendo, para el medidor de fortaleza
+  protected readonly claveNueva = toSignal(this.clave.controls.nueva.valueChanges, { initialValue: '' });
 
   // Carga las estadísticas y rellena el formulario con los datos de la sesión
   ngOnInit(): void {

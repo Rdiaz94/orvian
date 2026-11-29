@@ -31,10 +31,16 @@ import com.orvian.api.entity.Usuario;
 import com.orvian.api.exception.CorreoDuplicadoException;
 // Excepción de credenciales incorrectas
 import com.orvian.api.exception.CredencialesInvalidasException;
+// Excepción cuando se incumple una regla de negocio
+import com.orvian.api.exception.SolicitudInvalidaException;
 // Repositorio de usuarios
 import com.orvian.api.repository.UsuarioRepository;
 // Reglas comunes para tratar correos
+import com.orvian.api.util.ContrasenasComunes;
+// Normalización de correos
 import com.orvian.api.util.Correos;
+// Versión vigente de la política de privacidad
+import com.orvian.api.util.PoliticaPrivacidad;
 
 // Lógica de negocio de la autenticación
 @Service
@@ -70,6 +76,11 @@ public class AuthService {
     @Transactional
     // Registra un usuario nuevo y devuelve sus datos públicos
     public UsuarioResponse registrar(RegistroRequest datos) {
+        // La contraseña no puede contener el nombre ni partes del correo
+        if (ContrasenasComunes.contieneDatosPersonales(datos.contrasena(), datos.correo(), datos.nombre())) {
+            // Rechaza el registro con el motivo
+            throw new SolicitudInvalidaException("La contraseña no debe contener tu nombre ni tu correo");
+        }
         // Normaliza el correo para que Ana@x.com y ana@x.com sean el mismo
         String correo = Correos.normalizar(datos.correo());
         // Si el correo ya existe, se rechaza el registro
@@ -79,6 +90,8 @@ public class AuthService {
         }
         // Crea el usuario con la contraseña ya cifrada
         Usuario usuario = new Usuario(datos.nombre().trim(), correo, cifrador.encode(datos.contrasena()), datos.carrera(), datos.ciclo());
+        // Deja constancia de la política que aceptó y del momento en que lo hizo
+        usuario.registrarAceptacion(PoliticaPrivacidad.VERSION, Instant.now());
         // Intenta guardar el usuario
         try {
             // Guarda y devuelve solo los datos públicos

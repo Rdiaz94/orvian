@@ -4,4 +4,6 @@ export const environment = {
   apiUrl: 'http://localhost:8080',
   // En desarrollo las direcciones son limpias (/tareas); el servidor de Angular ya sabe resolverlas
   usarHash: false,
+  // Contacto para ejercer los derechos sobre los datos personales; si queda vacío, la política remite al docente responsable del curso
+  contactoPrivacidad: '',
 };

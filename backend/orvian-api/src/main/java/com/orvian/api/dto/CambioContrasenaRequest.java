@@ -6,6 +6,9 @@ import jakarta.validation.constraints.NotBlank;
 // Validación: el texto debe tener una longitud permitida
 import jakarta.validation.constraints.Size;
 
+// Rechaza contraseñas fáciles de adivinar
+import com.orvian.api.validation.ContrasenaSegura;
+
 // Datos para cambiar la contraseña; exige la actual para que un token robado no baste para tomar la cuenta
 public record CambioContrasenaRequest(
         // La contraseña actual es obligatoria
@@ -19,6 +22,8 @@ public record CambioContrasenaRequest(
         @NotBlank(message = "La contraseña nueva es obligatoria")
         // Entre 8 y 72 caracteres, que es lo que procesa BCrypt
         @Size(min = 8, max = 72, message = "La contraseña nueva debe tener entre 8 y 72 caracteres")
+        // No puede ser una contraseña común ni predecible
+        @ContrasenaSegura
         // Contraseña nueva en texto plano
         String contrasenaNueva) {
 }

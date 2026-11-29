@@ -54,6 +54,8 @@ import com.orvian.api.entity.Usuario;
 import com.orvian.api.exception.CorreoDuplicadoException;
 // Excepción de credenciales incorrectas
 import com.orvian.api.exception.CredencialesInvalidasException;
+// Excepción cuando se incumple una regla de negocio
+import com.orvian.api.exception.SolicitudInvalidaException;
 // Excepción por exceso de intentos
 import com.orvian.api.exception.DemasiadosIntentosException;
 // Repositorio de usuarios
@@ -88,7 +90,7 @@ class AuthServiceTest {
     private AuthService servicio;
 
     // Datos de registro con correo en mayúsculas y espacios
-    private final RegistroRequest registro = new RegistroRequest(" Ana Pérez ", "  ANA@Correo.com ", "Clave-123456", "Ingeniería de Sistemas Computacionales", 5);
+    private final RegistroRequest registro = new RegistroRequest(" Ana Pérez ", "  ANA@Correo.com ", "Clave-123456", "Ingeniería de Sistemas Computacionales", 5, true);
     // Datos de inicio de sesión con el correo sin normalizar
     private final LoginRequest login = new LoginRequest(" Ana@Correo.com ", "Clave-123456");
 
@@ -118,6 +120,10 @@ class AuthServiceTest {
         assertThat(captura.getValue().getContrasenaHash()).isEqualTo("hash-de-ejemplo");
         // El rol por defecto es estudiante
         assertThat(captura.getValue().getRol()).isEqualTo(Rol.ESTUDIANTE);
+        // Quedó registrada la versión de la política que aceptó
+        assertThat(captura.getValue().getPoliticaVersion()).isEqualTo("1.0");
+        // Y el momento en que la aceptó
+        assertThat(captura.getValue().getPoliticaAceptadaEn()).isNotNull();
         // La respuesta pública trae el correo normalizado
         assertThat(respuesta.correo()).isEqualTo("ana@correo.com");
     }
@@ -249,5 +255,18 @@ class AuthServiceTest {
         verifyNoInteractions(usuarios);
         // No se comparó ninguna contraseña
         verify(cifrador, never()).matches(any(), any());
+    }
+
+    // Marca el método como prueba
+    @Test
+    // No debe permitir una contraseña que contenga el nombre o el correo de la persona
+    void rechazaUnaContrasenaConElNombreOElCorreo() {
+        // Datos de una persona cuya contraseña contiene su nombre
+        RegistroRequest conNombre = new RegistroRequest("Carlos García", "carlos.garcia@uni.pe", "Carlos-2026-x", null, null, true);
+
+        // El registro debe fallar con una solicitud inválida
+        assertThatThrownBy(() -> servicio.registrar(conNombre)).isInstanceOf(SolicitudInvalidaException.class);
+        // Nunca se debe guardar un usuario
+        verify(usuarios, never()).save(any(Usuario.class));
     }
 }

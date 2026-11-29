@@ -9,7 +9,7 @@ import { Router, provideRouter } from '@angular/router';
 // Utilidades de pruebas
 import { USUARIO_PRUEBA, crearToken } from '../../testing/utilidades';
 // Tipos de datos
-import { GrupoDetalle, Pagina, RolGrupo, Tarea } from '../../core/modelos';
+import { GrupoDetalle, InvitacionEnviada, Pagina, RolGrupo, Tarea } from '../../core/modelos';
 // Pantalla que se prueba
 import { GrupoDetallePage } from './grupo-detalle';
 
@@ -81,7 +81,7 @@ describe('GrupoDetallePage', () => {
   }
 
   // Abre el detalle del grupo 7 y responde a las consultas iniciales
-  function abrir(miRol: RolGrupo, tareas: Tarea[] = []): void {
+  function abrir(miRol: RolGrupo, tareas: Tarea[] = [], pendientes: InvitacionEnviada[] = []): void {
     // La dirección entrega el identificador
     fixture.componentRef.setInput('id', '7');
     // Dispara la carga inicial
@@ -92,6 +92,14 @@ describe('GrupoDetallePage', () => {
     http.expectOne((peticion) => peticion.url.endsWith('/api/cursos')).flush([]);
     // Responde con las tareas
     peticionDeTareas().flush(pagina(tareas));
+    // Solo el líder consulta las invitaciones pendientes
+    if (miRol === 'LIDER') {
+      // Responde con las pendientes
+      http.expectOne((peticion) => peticion.method === 'GET' && peticion.url.endsWith('/api/grupos/7/invitaciones')).flush(pendientes);
+    } else {
+      // Al miembro común no se le piden
+      http.expectNone((peticion) => peticion.url.endsWith('/api/grupos/7/invitaciones'));
+    }
     // Actualiza la pantalla
     fixture.detectChanges();
   }
@@ -152,7 +160,7 @@ describe('GrupoDetallePage', () => {
   });
 
   // Invitar
-  it('invita por correo y recarga los integrantes', () => {
+  it('invita por correo y muestra la confirmación de la API', () => {
     // Abre como líder
     abrir('LIDER');
     // Escribe el correo
@@ -161,13 +169,35 @@ describe('GrupoDetallePage', () => {
     campo.dispatchEvent(new Event('input'));
     // Envía el formulario
     raiz().querySelector('form')!.dispatchEvent(new Event('submit'));
-    // La petición lleva el correo sin espacios sobrantes
-    const invitacion = http.expectOne((peticion) => peticion.method === 'POST' && peticion.url.endsWith('/api/grupos/7/integrantes'));
+    // La petición va a la ruta de invitaciones con el correo sin espacios sobrantes
+    const invitacion = http.expectOne((peticion) => peticion.method === 'POST' && peticion.url.endsWith('/api/grupos/7/invitaciones'));
     expect(invitacion.request.body).toEqual({ correo: 'maria@correo.com' });
-    // La API responde con el nuevo integrante
-    invitacion.flush({ usuarioId: 3, nombre: 'María', carrera: null, ciclo: null, rolGrupo: 'MIEMBRO', fechaIngreso: '2026-11-02T10:00:00Z' });
-    // Se recarga el grupo
-    http.expectOne((peticion) => peticion.method === 'GET' && peticion.url.endsWith('/api/grupos/7')).flush(crearDetalle('LIDER'));
+    // La API responde 202 con su mensaje
+    invitacion.flush({ mensaje: 'Invitación enviada. La persona la verá al iniciar sesión.' }, { status: 202, statusText: 'Accepted' });
+    // Se actualiza la lista de pendientes
+    http.expectOne((peticion) => peticion.method === 'GET' && peticion.url.endsWith('/api/grupos/7/invitaciones')).flush([]);
+    // Actualiza la pantalla
+    fixture.detectChanges();
+    // Se muestra la confirmación
+    expect(raiz().textContent).toContain('Invitación enviada');
+  });
+
+  // Invitaciones pendientes
+  it('el líder ve las invitaciones pendientes y puede cancelarlas', () => {
+    // Abre como líder con una invitación pendiente
+    abrir('LIDER', [], [{ id: 9, correo: 'maria@correo.com', fechaCreacion: '2026-11-20T10:00:00Z' }]);
+    // Aparece el correo al que se invitó
+    expect(raiz().textContent).toContain('maria@correo.com');
+    // Pulsa cancelar
+    raiz().querySelector<HTMLButtonElement>('button[aria-label="Cancelar la invitación a maria@correo.com"]')!.click();
+    // La petición va a la ruta de cancelar
+    http.expectOne((peticion) => peticion.method === 'DELETE' && peticion.url.endsWith('/api/grupos/7/invitaciones/9')).flush(null, { status: 204, statusText: 'No Content' });
+    // Se actualiza la lista
+    http.expectOne((peticion) => peticion.method === 'GET' && peticion.url.endsWith('/api/grupos/7/invitaciones')).flush([]);
+    // Actualiza la pantalla
+    fixture.detectChanges();
+    // Ya no aparece
+    expect(raiz().textContent).not.toContain('maria@correo.com');
   });
 
   // Quitar a alguien

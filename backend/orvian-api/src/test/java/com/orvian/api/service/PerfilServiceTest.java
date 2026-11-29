@@ -182,4 +182,24 @@ class PerfilServiceTest {
         // No se comparó ninguna contraseña
         verify(cifrador, never()).matches(any(), any());
     }
+
+    // Marca el método como prueba
+    @Test
+    // La contraseña nueva no puede contener el nombre ni el correo de la persona
+    void rechazaUnaContrasenaNuevaConDatosPersonales() {
+        // Usuario cuyo nombre y correo se usan para comprobar la regla
+        Usuario carlos = new Usuario("Carlos García", "carlos.garcia@uni.pe", "hash-viejo", null, null);
+        // El usuario existe
+        when(usuarios.findById(USUARIO)).thenReturn(Optional.of(carlos));
+        // La contraseña actual coincide
+        when(cifrador.matches("Actual-123", "hash-viejo")).thenReturn(true);
+
+        // Debe fallar con una solicitud inválida
+        assertThatThrownBy(() -> servicio.cambiarContrasena(USUARIO, IP, new CambioContrasenaRequest("Actual-123", "Carlos-2026-x"))).isInstanceOf(SolicitudInvalidaException.class);
+
+        // El hash no cambió
+        assertThat(carlos.getContrasenaHash()).isEqualTo("hash-viejo");
+        // Nunca se cifró una contraseña nueva
+        verify(cifrador, never()).encode(any());
+    }
 }

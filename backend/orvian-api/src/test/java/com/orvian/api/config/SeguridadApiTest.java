@@ -73,6 +73,8 @@ import com.orvian.api.controller.CursoController;
 import com.orvian.api.controller.GrupoController;
 // Controlador de estado del servicio
 import com.orvian.api.controller.HealthController;
+// Controlador de invitaciones
+import com.orvian.api.controller.InvitacionController;
 // Controlador del perfil
 import com.orvian.api.controller.PerfilController;
 // Controlador de recursos
@@ -99,6 +101,8 @@ import com.orvian.api.service.AuthService;
 import com.orvian.api.service.CursoService;
 // Servicio de grupos
 import com.orvian.api.service.GrupoService;
+// Servicio de invitaciones
+import com.orvian.api.service.InvitacionService;
 // Servicio del perfil
 import com.orvian.api.service.PerfilService;
 // Servicio de recursos
@@ -112,7 +116,7 @@ import com.orvian.api.service.UsuarioService;
 
 // Carga solo la capa web con la configuración de seguridad real y los servicios simulados
 @WebMvcTest({HealthController.class, AuthController.class, CursoController.class, AdminController.class, TareaController.class,
-        TareaGrupoController.class, GrupoController.class, RecursoController.class, ResumenController.class, PerfilController.class})
+        TareaGrupoController.class, GrupoController.class, RecursoController.class, ResumenController.class, PerfilController.class, InvitacionController.class})
 // Incorpora la seguridad, los errores de seguridad y CORS reales de la aplicación
 @Import({SecurityConfig.class, ManejadorErroresSeguridad.class, CorsConfig.class})
 // Red de seguridad: comprueba sin base de datos quién puede entrar a qué y cómo responde la API a los errores
@@ -149,6 +153,9 @@ class SeguridadApiTest {
     // Servicio del perfil simulado
     @MockitoBean
     private PerfilService perfilService;
+    // Servicio de invitaciones simulado
+    @MockitoBean
+    private InvitacionService invitacionService;
 
     // Token de un estudiante con identificador 1
     private static RequestPostProcessor estudiante() {
@@ -345,10 +352,10 @@ class SeguridadApiTest {
     // Un conflicto con datos existentes responde 409
     void unConflictoDa409() throws Exception {
         // El servicio indica que ya existe
-        when(grupoService.agregarIntegrante(eq(1L), eq(7L), any())).thenThrow(new ConflictoException("Esa persona ya es integrante del grupo"));
+        when(invitacionService.aceptar(eq(1L), eq(5L))).thenThrow(new ConflictoException("Ya perteneces a este grupo"));
 
         // Llama con un token de estudiante
-        mvc.perform(post("/api/grupos/7/integrantes").with(estudiante()).contentType(MediaType.APPLICATION_JSON).content("{\"correo\":\"ana@correo.com\"}"))
+        mvc.perform(post("/api/invitaciones/5/aceptar").with(estudiante()))
                 // El estado es 409
                 .andExpect(status().isConflict());
     }
@@ -457,5 +464,75 @@ class SeguridadApiTest {
         mvc.perform(put("/api/perfil/contrasena").with(estudiante()).contentType(MediaType.APPLICATION_JSON).content("{\"contrasenaActual\":\"Actual-123\",\"contrasenaNueva\":\"Nueva-12345\"}"))
                 // El estado es 204
                 .andExpect(status().isNoContent());
+    }
+
+    // Marca el método como prueba
+    @Test
+    // No se puede registrar una cuenta sin aceptar la política de privacidad
+    void elRegistroExigeAceptarLaPolitica() throws Exception {
+        // Llama con todos los datos válidos pero rechazando la política
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Ana\",\"correo\":\"ana@correo.com\",\"contrasena\":\"Clave-123456\",\"aceptaPolitica\":false}"))
+                // El estado es 400
+                .andExpect(status().isBadRequest())
+                // Indica el problema de la política
+                .andExpect(jsonPath("$.errores.aceptaPolitica").exists());
+    }
+
+    // Marca el método como prueba
+    @Test
+    // Tampoco se puede omitir el campo de aceptación
+    void elRegistroNoPermiteOmitirLaAceptacion() throws Exception {
+        // Llama con todos los datos válidos pero sin el campo de la política
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Ana\",\"correo\":\"ana@correo.com\",\"contrasena\":\"Clave-123456\"}"))
+                // El estado es 400
+                .andExpect(status().isBadRequest())
+                // Indica el problema de la política
+                .andExpect(jsonPath("$.errores.aceptaPolitica").exists());
+    }
+
+    // Marca el método como prueba
+    @Test
+    // El registro rechaza contraseñas comunes
+    void elRegistroRechazaContrasenasComunes() throws Exception {
+        // Llama con datos válidos pero con una contraseña común
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Ana\",\"correo\":\"ana@correo.com\",\"contrasena\":\"Password123\",\"aceptaPolitica\":true}"))
+                // El estado es 400
+                .andExpect(status().isBadRequest())
+                // Indica el problema de la contraseña
+                .andExpect(jsonPath("$.errores.contrasena").exists());
+    }
+
+    // Marca el método como prueba
+    @Test
+    // El cambio de contraseña rechaza contraseñas comunes
+    void elCambioDeContrasenaRechazaContrasenasComunes() throws Exception {
+        // Llama con una contraseña nueva común
+        mvc.perform(put("/api/perfil/contrasena").with(estudiante()).contentType(MediaType.APPLICATION_JSON).content("{\"contrasenaActual\":\"Actual-123\",\"contrasenaNueva\":\"qwerty123\"}"))
+                // El estado es 400
+                .andExpect(status().isBadRequest())
+                // Indica el problema de la contraseña nueva
+                .andExpect(jsonPath("$.errores.contrasenaNueva").exists());
+    }
+
+    // Marca el método como prueba
+    @Test
+    // Invitar exige un correo
+    void invitarExigeUnCorreo() throws Exception {
+        // Llama con el correo vacío
+        mvc.perform(post("/api/grupos/7/invitaciones").with(estudiante()).contentType(MediaType.APPLICATION_JSON).content("{\"correo\":\"\"}"))
+                // El estado es 400
+                .andExpect(status().isBadRequest())
+                // Indica el problema del correo
+                .andExpect(jsonPath("$.errores.correo").exists());
+    }
+
+    // Marca el método como prueba
+    @Test
+    // Las invitaciones recibidas exigen sesión
+    void lasInvitacionesRecibidasExigenSesion() throws Exception {
+        // Llama sin token
+        mvc.perform(get("/api/invitaciones"))
+                // El estado es 401
+                .andExpect(status().isUnauthorized());
     }
 }

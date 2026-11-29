@@ -75,6 +75,29 @@
         <!-- Botón de invitación -->
         <button type="submit" class="or-boton" [disabled]="invitando()">Invitar</button>
       </form>
+      @if (mensajeInvitacion(); as texto) {
+        <!-- Confirmación: es la misma exista o no la cuenta, para no revelar qué correos están registrados -->
+        <div class="alert alert-success mt-2 py-2" role="status">{{ texto }}</div>
+      }
+      @if (pendientes().length > 0) {
+        <!-- Invitaciones que todavía no tienen respuesta -->
+        <h3 class="h6 fw-bold mt-3 mb-2">Invitaciones pendientes ({{ pendientes().length }})</h3>
+        <ul class="list-unstyled mb-0">
+          @for (pendiente of pendientes(); track pendiente.id) {
+            <!-- Una invitación pendiente -->
+            <li class="d-flex align-items-center gap-2 py-1">
+              <!-- Ícono de espera -->
+              <i class="bi bi-hourglass-split text-secondary" aria-hidden="true"></i>
+              <!-- Correo al que se envió -->
+              <span class="flex-grow-1">{{ pendiente.correo }}</span>
+              <!-- Fecha de envío -->
+              <small class="text-secondary">{{ pendiente.fechaCreacion | date: 'd MMM' }}</small>
+              <!-- Cancela la invitación -->
+              <button type="button" class="or-boton-suave btn-sm" [attr.aria-label]="'Cancelar la invitación a ' + pendiente.correo" (click)="cancelarInvitacion(pendiente)"><i class="bi bi-x-lg"></i></button>
+            </li>
+          }
+        </ul>
+      }
     }
 
     <!-- Acciones sobre el grupo -->

@@ -13,6 +13,10 @@
           <span class="or-icono" [class]="opcion.color"><i class="bi" [class]="opcion.icono"></i></span>
           <!-- Texto de la opción -->
           {{ opcion.etiqueta }}
+          @if (opcion.ruta === '/grupos' && invitaciones.cantidad() > 0) {
+            <!-- Insignia con la cantidad de invitaciones pendientes -->
+            <span class="insignia ms-auto" [attr.aria-label]="invitaciones.cantidad() + ' invitaciones pendientes'">{{ invitaciones.cantidad() }}</span>
+          }
         </a>
       }
     </nav>
@@ -50,6 +54,10 @@
       <a class="opcion-corta" [routerLink]="opcion.ruta" routerLinkActive="activa" [attr.aria-label]="opcion.etiqueta">
         <!-- Recuadro redondeado con el ícono -->
         <span class="or-icono" [class]="opcion.color"><i class="bi" [class]="opcion.icono"></i></span>
+        @if (opcion.ruta === '/grupos' && invitaciones.cantidad() > 0) {
+          <!-- Insignia con la cantidad de invitaciones pendientes -->
+          <span class="insignia insignia-flotante" [attr.aria-label]="invitaciones.cantidad() + ' invitaciones pendientes'">{{ invitaciones.cantidad() }}</span>
+        }
       </a>
     }
   </nav>

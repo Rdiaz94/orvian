@@ -1,10 +1,12 @@
 // Utilidades de Angular
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 // Navegación entre pantallas
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 // Servicio de sesión
 import { AuthService } from '../core/auth.service';
+// Invitaciones pendientes compartidas con la pantalla de grupos
+import { InvitacionesStore } from '../core/invitaciones.store';
 
 // Opción del menú de navegación
 interface OpcionMenu {
@@ -46,11 +48,13 @@ const OPCIONES: OpcionMenu[] = [
   // Archivo de los estilos
   styleUrl: './shell.scss',
 })
-export class ShellPage {
+export class ShellPage implements OnInit, OnDestroy {
   // Servicio de sesión, usado también por la plantilla
   protected readonly auth = inject(AuthService);
   // Navegador de pantallas
   private readonly router = inject(Router);
+  // Invitaciones pendientes, para la insignia del menú
+  protected readonly invitaciones = inject(InvitacionesStore);
   // Opciones del menú; la de administración aparece solo para administradores
   protected readonly opciones = computed(() => (this.auth.esAdmin() ? [...OPCIONES, OPCION_ADMIN] : OPCIONES));
   // Texto escrito en el buscador
@@ -87,5 +91,17 @@ export class ShellPage {
     this.auth.cerrarSesion();
     // Navega al login
     void this.router.navigate(['/login']);
+  }
+
+  // Al abrir las pantallas privadas, consulta si hay invitaciones pendientes
+  ngOnInit(): void {
+    // Carga las invitaciones
+    this.invitaciones.cargar();
+  }
+
+  // Al cerrarse, vacía las invitaciones para que no se vean en la cuenta siguiente
+  ngOnDestroy(): void {
+    // Borra las invitaciones guardadas
+    this.invitaciones.limpiar();
   }
 }

@@ -1,0 +1,96 @@
+<!-- Página con ancho de lectura cómodo -->
+<main class="container py-4" style="max-width: 50rem">
+  <!-- Logo y enlace para volver -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- Logo de la marca -->
+    <app-logo [tamano]="36" />
+    <!-- Vuelve a la aplicación; si no hay sesión, el sistema lleva al inicio de sesión -->
+    <a routerLink="/" class="or-boton-suave text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Volver a Orvian</a>
+  </div>
+
+  <!-- Título y versión -->
+  <h1 class="fw-bold mb-1">Política de privacidad</h1>
+  <p class="text-secondary mb-4">Versión {{ version }} · Última actualización: {{ fecha }}</p>
+
+  <!-- Tarjeta con el contenido -->
+  <article class="or-tarjeta p-4">
+    <!-- Sección 1 -->
+    <section class="mb-4">
+      <h2 class="h5 fw-bold">1. Quién es el responsable</h2>
+      <p class="mb-0">Orvian es un proyecto académico desarrollado por un equipo de estudiantes para el curso Soluciones Web y Aplicaciones Distribuidas. El equipo del proyecto es el responsable del tratamiento de los datos personales que se describen en esta política.</p>
+    </section>
+
+    <!-- Sección 2 -->
+    <section class="mb-4">
+      <h2 class="h5 fw-bold">2. Qué datos recopilamos</h2>
+      <ul class="mb-0">
+        <li>Tu nombre y tu correo electrónico, que son obligatorios.</li>
+        <li>Tu carrera y tu ciclo, que son opcionales.</li>
+        <li>Tu contraseña, que solo guardamos cifrada: nadie del equipo puede verla.</li>
+        <li>Lo que haces en la plataforma: tus tareas, los grupos a los que perteneces, los recursos que compartes y las descargas de esos recursos.</li>
+        <li>La versión de esta política que aceptaste y la fecha y hora en que lo hiciste.</li>
+      </ul>
+    </section>
+
+    <!-- Sección 3 -->
+    <section class="mb-4">
+      <h2 class="h5 fw-bold">3. Para qué los usamos</h2>
+      <p class="mb-0">Usamos tus datos únicamente para crear tu cuenta, verificar tu identidad al iniciar sesión, organizar tus tareas, permitirte trabajar en grupos, compartir recursos de estudio y mostrarte tus estadísticas. No los usamos para publicidad.</p>
+    </section>
+
+    <!-- Sección 4 -->
+    <section class="mb-4">
+      <h2 class="h5 fw-bold">4. Quién puede ver tus datos</h2>
+      <ul class="mb-2">
+        <li>Los integrantes de tus grupos ven tu nombre, tu carrera y tu ciclo, pero no tu correo.</li>
+        <li>Los demás usuarios ven tu nombre como autor de los recursos que compartes de forma pública.</li>
+        <li>Los administradores de la plataforma pueden ver la lista de usuarios con su nombre, correo, carrera y ciclo.</li>
+      </ul>
+      <p class="mb-0">No vendemos tus datos y no los enviamos a servicios de publicidad ni de análisis externos.</p>
+    </section>
+
+    <!-- Sección 5 -->
+    <section class="mb-4">
+      <h2 class="h5 fw-bold">5. Cómo los protegemos</h2>
+      <ul class="mb-0">
+        <li>Tu contraseña se guarda cifrada con BCrypt.</li>
+        <li>Tu sesión usa un token que vence a las 2 horas y se guarda solo en la pestaña de tu navegador; no usamos cookies de seguimiento.</li>
+        <li>Limitamos los intentos fallidos de inicio de sesión para proteger tu cuenta.</li>
+        <li>Cada persona accede solo a sus propios datos y a los de los grupos a los que pertenece.</li>
+      </ul>
+    </section>
+
+    <!-- Sección 6 -->
+    <section class="mb-4">
+      <h2 class="h5 fw-bold">6. Cuánto tiempo los conservamos</h2>
+      <p class="mb-0">Conservamos tus datos mientras tu cuenta exista. Si solicitas eliminar tu cuenta, la borramos junto con los datos asociados.</p>
+    </section>
+
+    <!-- Sección 7 -->
+    <section class="mb-4">
+      <h2 class="h5 fw-bold">7. Tus derechos</h2>
+      <p>De acuerdo con la Ley N.° 29733, Ley de Protección de Datos Personales, puedes acceder a tus datos, actualizarlos y rectificarlos, solicitar su cancelación y oponerte a su tratamiento. Puedes actualizar tu nombre, carrera y ciclo en cualquier momento desde la pantalla Perfil.</p>
+      <p class="mb-0">
+        Para ejercer cualquier otro derecho, incluida la eliminación de tu cuenta,
+        @if (contacto) {
+          escribe a <a [href]="'mailto:' + contacto">{{ contacto }}</a>.
+        } @else {
+          comunícate con el docente responsable del curso.
+        }
+        Si consideras que tus derechos no fueron atendidos, puedes acudir a la Autoridad Nacional de Protección de Datos Personales.
+      </p>
+    </section>
+
+    <!-- Sección 8 -->
+    <section class="mb-4">
+      <h2 class="h5 fw-bold">8. Tu consentimiento</h2>
+      <p class="mb-0">Al crear tu cuenta aceptas esta política. Guardamos la versión que aceptaste y la fecha y hora de la aceptación como constancia.</p>
+    </section>
+
+    <!-- Sección 9 -->
+    <section>
+      <h2 class="h5 fw-bold">9. Cambios en esta política</h2>
+      <p class="mb-0">Si el texto cambia, publicaremos la nueva versión en esta página con su número y su fecha.</p>
+    </section>
+  </article>
+</main>

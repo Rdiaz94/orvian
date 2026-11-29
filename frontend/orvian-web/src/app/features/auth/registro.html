@@ -63,9 +63,11 @@
             <!-- Botón para mostrar u ocultar la contraseña -->
             <button type="button" class="ver-clave" [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'" (click)="verClave.set(!verClave())"><i class="bi" [class]="verClave() ? 'bi-eye-slash' : 'bi-eye'"></i></button>
           </div>
+          <!-- Medidor de fortaleza -->
+          <app-medidor-clave [clave]="claveEscrita()" />
           @if (invalido(formulario.controls.contrasena) || erroresServidor()['contrasena']) {
             <!-- Mensaje de validación -->
-            <div class="error-campo">{{ erroresServidor()['contrasena'] ?? 'Debe tener entre 8 y 72 caracteres.' }}</div>
+            <div class="error-campo">{{ erroresServidor()['contrasena'] ?? (formulario.controls.contrasena.hasError('comun') ? 'Esa contraseña es demasiado común o predecible. Elige otra.' : 'Debe tener entre 8 y 72 caracteres.') }}</div>
           }
         </div>
         <!-- Carrera y ciclo en una misma fila -->
@@ -93,6 +95,17 @@
               <div class="error-campo">{{ erroresServidor()['ciclo'] ?? 'De 1 a 12.' }}</div>
             }
           </div>
+        </div>
+        <!-- Aceptación de la política de privacidad -->
+        <div class="form-check mb-4">
+          <!-- Casilla obligatoria -->
+          <input id="aceptaPolitica" type="checkbox" class="form-check-input" formControlName="aceptaPolitica" [class.is-invalid]="invalido(formulario.controls.aceptaPolitica) || erroresServidor()['aceptaPolitica']" />
+          <!-- Texto con el enlace a la política, que se abre en otra pestaña para no perder lo escrito -->
+          <label class="form-check-label" for="aceptaPolitica">He leído y acepto la <a routerLink="/privacidad" target="_blank" class="fw-semibold">Política de privacidad</a> (versión {{ version }}).</label>
+          @if (invalido(formulario.controls.aceptaPolitica) || erroresServidor()['aceptaPolitica']) {
+            <!-- Mensaje de validación -->
+            <div class="error-campo">{{ erroresServidor()['aceptaPolitica'] ?? 'Debes aceptar la política para crear tu cuenta.' }}</div>
+          }
         </div>
         <!-- Botón de envío -->
         <button type="submit" class="or-boton w-100" [disabled]="cargando()">

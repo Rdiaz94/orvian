@@ -7,7 +7,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 
 // Tipos de datos
-import { Grupo, Pagina } from '../../core/modelos';
+import { Grupo, InvitacionRecibida, Pagina } from '../../core/modelos';
 // Pantalla que se prueba
 import { GruposPage } from './grupos';
 
@@ -21,6 +21,12 @@ function crearGrupo(cambios: Partial<Grupo> = {}): Grupo {
 function pagina(items: Grupo[]): Pagina<Grupo> {
   // Página con los elementos indicados
   return { content: items, page: { size: 12, number: 0, totalElements: items.length, totalPages: 1 } };
+}
+
+// Invitación pendiente de ejemplo
+function crearInvitacion(cambios: Partial<InvitacionRecibida> = {}): InvitacionRecibida {
+  // Invitación base
+  return { id: 5, grupoId: 9, grupoNombre: 'Equipo Alfa', invitadoPorNombre: 'Ana Pérez', fechaCreacion: '2026-11-20T10:00:00Z', ...cambios };
 }
 
 // Pruebas de la lista de grupos
@@ -51,9 +57,11 @@ describe('GruposPage', () => {
   });
 
   // Abre la pantalla y responde a las consultas iniciales
-  function abrir(grupos: Grupo[]): void {
+  function abrir(grupos: Grupo[], invitaciones: InvitacionRecibida[] = []): void {
     // Dispara la carga inicial
     fixture.detectChanges();
+    // Responde con las invitaciones pendientes
+    http.expectOne((peticion) => peticion.url.endsWith('/api/invitaciones')).flush(invitaciones);
     // Responde con los grupos
     http.expectOne((peticion) => peticion.url.endsWith('/api/grupos')).flush(pagina(grupos));
     // Responde con los cursos
@@ -137,5 +145,49 @@ describe('GruposPage', () => {
     http.expectNone((peticion) => peticion.method === 'POST');
     // Se muestra el mensaje de validación
     expect(raiz().textContent).toContain('El nombre es obligatorio');
+  });
+
+  // Bandeja de invitaciones
+  it('muestra la bandeja con quién invitó y a qué grupo, sin correos', () => {
+    // Abre con una invitación pendiente
+    abrir([], [crearInvitacion()]);
+    // Texto de la pantalla
+    const texto = raiz().textContent ?? '';
+    // Aparece quién invitó y el grupo
+    expect(texto).toContain('Ana Pérez');
+    expect(texto).toContain('Equipo Alfa');
+    // Y se pueden aceptar o rechazar
+    expect(boton('Aceptar')).toBeTruthy();
+    expect(boton('Rechazar')).toBeTruthy();
+  });
+
+  // Aceptar
+  it('al aceptar una invitación la envía y lleva al grupo', () => {
+    // Espía la navegación
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    // Abre con una invitación pendiente
+    abrir([], [crearInvitacion()]);
+    // Pulsa Aceptar
+    boton('Aceptar').click();
+    // La petición va a la ruta de aceptar
+    const aceptacion = http.expectOne((peticion) => peticion.method === 'POST' && peticion.url.endsWith('/api/invitaciones/5/aceptar'));
+    // La API responde con el grupo
+    aceptacion.flush(crearGrupo({ id: 9, nombre: 'Equipo Alfa', miRol: 'MIEMBRO' }));
+    // Lleva al grupo
+    expect(navegar).toHaveBeenCalledWith(['/grupos', 9]);
+  });
+
+  // Rechazar
+  it('al rechazar una invitación la envía y la quita de la bandeja', () => {
+    // Abre con una invitación pendiente
+    abrir([], [crearInvitacion()]);
+    // Pulsa Rechazar
+    boton('Rechazar').click();
+    // La petición va a la ruta de rechazar
+    http.expectOne((peticion) => peticion.method === 'POST' && peticion.url.endsWith('/api/invitaciones/5/rechazar')).flush(null, { status: 204, statusText: 'No Content' });
+    // Actualiza la pantalla
+    fixture.detectChanges();
+    // La bandeja desaparece
+    expect(raiz().textContent).not.toContain('Invitaciones pendientes');
   });
 });

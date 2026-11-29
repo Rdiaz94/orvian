@@ -47,6 +47,8 @@ export interface RegistroRequest {
   carrera: string | null;
   // Ciclo (opcional)
   ciclo: number | null;
+  // Indica que la persona aceptó la política de privacidad
+  aceptaPolitica: boolean;
 }
 
 // Respuesta del inicio de sesión
@@ -294,4 +296,34 @@ export interface CambioContrasenaRequest {
   contrasenaActual: string;
   // Contraseña nueva
   contrasenaNueva: string;
+}
+
+// Invitación pendiente que ve el líder de un grupo
+export interface InvitacionEnviada {
+  // Identificador de la invitación
+  id: number;
+  // Correo al que se envió
+  correo: string;
+  // Momento en que se envió
+  fechaCreacion: string;
+}
+
+// Invitación pendiente que ve la persona invitada; nunca incluye correos
+export interface InvitacionRecibida {
+  // Identificador de la invitación
+  id: number;
+  // Identificador del grupo
+  grupoId: number;
+  // Nombre del grupo
+  grupoNombre: string;
+  // Nombre de quien invitó
+  invitadoPorNombre: string;
+  // Momento en que se envió
+  fechaCreacion: string;
+}
+
+// Respuesta de la API con un mensaje de texto
+export interface Mensaje {
+  // Texto del mensaje
+  mensaje: string;
 }

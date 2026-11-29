@@ -100,7 +100,9 @@
         <div class="mb-3">
           <label class="form-label fw-semibold" for="nueva">Contraseña nueva</label>
           <input id="nueva" type="password" class="form-control or-campo" formControlName="nueva" autocomplete="new-password" [class.is-invalid]="invalido(clave.controls.nueva)" />
-          <div class="invalid-feedback">Debe tener entre 8 y 72 caracteres.</div>
+          <div class="invalid-feedback">{{ clave.controls.nueva.hasError('comun') ? 'Esa contraseña es demasiado común o predecible. Elige otra.' : 'Debe tener entre 8 y 72 caracteres.' }}</div>
+          <!-- Medidor de fortaleza -->
+          <app-medidor-clave [clave]="claveNueva()" />
         </div>
         <!-- Confirmación -->
         <div class="mb-4">
@@ -114,3 +116,7 @@
     </div>
   </section>
 </div>
+
+<!-- Enlace a la política de privacidad -->
+<p class="small mt-4"><a routerLink="/privacidad" class="text-secondary"><i class="bi bi-shield-lock me-1"></i>Política de privacidad</a></p>
+

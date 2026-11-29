@@ -1,4 +1,6 @@
 // Utilidades de Angular
+import { toSignal } from '@angular/core/rxjs-interop';
+// Utilidades de Angular
 import { Component, inject, signal } from '@angular/core';
 // Formularios reactivos
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,6 +13,12 @@ import { switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 // Conversión de errores en mensajes
 import { mensajeDeError, problemaDe } from '../../core/errores';
+// Validación de contraseñas comunes
+import { noEsComun } from '../../core/fortaleza';
+// Medidor de fortaleza de la contraseña
+import { MedidorClave } from '../../shared/medidor-clave';
+// Versión vigente de la política de privacidad
+import { VERSION_POLITICA } from '../../core/politica';
 // Componentes de marca compartidos
 import { ArteAuth } from '../../shared/arte-auth';
 import { LogoOrvian } from '../../shared/logo-orvian';
@@ -20,7 +28,7 @@ import { LogoOrvian } from '../../shared/logo-orvian';
   // Nombre de la etiqueta HTML
   selector: 'app-registro',
   // Componentes y módulos que usa su plantilla
-  imports: [ReactiveFormsModule, RouterLink, ArteAuth, LogoOrvian],
+  imports: [ReactiveFormsModule, RouterLink, ArteAuth, LogoOrvian, MedidorClave],
   // Archivo de la plantilla
   templateUrl: './registro.html',
   // Archivo de los estilos, compartidos con el login
@@ -34,6 +42,8 @@ export class RegistroPage {
   // Navegador de pantallas
   private readonly router = inject(Router);
 
+  // Versión de la política que se muestra junto a la casilla
+  protected readonly version = VERSION_POLITICA;
   // Indica si la contraseña se muestra en texto claro
   protected readonly verClave = signal(false);
   // Indica si se está enviando el formulario
@@ -50,12 +60,17 @@ export class RegistroPage {
     // El correo es obligatorio y debe tener formato válido
     correo: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     // La contraseña debe tener entre 8 y 72 caracteres
-    contrasena: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+    contrasena: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), noEsComun]],
     // La carrera es opcional
     carrera: ['', [Validators.maxLength(100)]],
     // El ciclo es opcional y va de 1 a 12
     ciclo: this.fb.control<number | null>(null, [Validators.min(1), Validators.max(12)]),
+    // Sin aceptar la política de privacidad no se puede crear la cuenta
+    aceptaPolitica: [false, [Validators.requiredTrue]],
   });
+
+  // Contraseña que se está escribiendo, para el medidor de fortaleza
+  protected readonly claveEscrita = toSignal(this.formulario.controls.contrasena.valueChanges, { initialValue: '' });
 
   // Indica si un campo debe mostrarse como inválido
   protected invalido(control: AbstractControl): boolean {
@@ -93,6 +108,8 @@ export class RegistroPage {
         carrera: valores.carrera.trim() || null,
         // El ciclo ya es un número o nulo
         ciclo: valores.ciclo,
+        // La casilla ya está marcada: el formulario no pasa sin ella
+        aceptaPolitica: valores.aceptaPolitica,
       })
       .pipe(switchMap(() => this.auth.login({ correo: valores.correo.trim(), contrasena: valores.contrasena })))
       .subscribe({

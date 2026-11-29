@@ -11,6 +11,8 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 // Esquema de seguridad de la API
 import io.swagger.v3.oas.models.security.SecurityScheme;
+// Personalizador del documento OpenAPI de springdoc
+import org.springdoc.core.customizers.OpenApiCustomizer;
 // Utilidad de springdoc para ajustar qué se documenta
 import org.springdoc.core.utils.SpringDocUtils;
 // Registra componentes que Spring administra
@@ -49,5 +51,13 @@ public class OpenApiConfig {
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 // Aplica ese esquema a toda la API
                 .addSecurityItem(new SecurityRequirement().addList(ESQUEMA));
+    }
+
+    // Registra el personalizador que completa los códigos de respuesta y los errores de cada operación
+    @Bean
+    // Corrige 201 y 204, agrega los errores 400, 401, 403, 404, 409 y 429, y pone resúmenes en español
+    public OpenApiCustomizer respuestasEstandar() {
+        // Usa la lógica de la clase RespuestasOpenApi
+        return RespuestasOpenApi::aplicar;
     }
 }

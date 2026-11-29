@@ -154,3 +154,43 @@
     padding: 1rem 1rem 6rem;
   }
 }
+
+// Insignia redonda con un número, usada para las invitaciones pendientes
+.insignia {
+  // Tamaño mínimo circular
+  min-width: 1.4rem;
+  // Alto fijo
+  height: 1.4rem;
+  // Espacio lateral para números de dos cifras
+  padding: 0 0.35rem;
+  // Contenido centrado
+  display: inline-flex;
+  // Centrado horizontal
+  justify-content: center;
+  // Centrado vertical
+  align-items: center;
+  // Forma de píldora
+  border-radius: 999px;
+  // Fondo ámbar de la marca
+  background: var(--or-ambar);
+  // Texto negro
+  color: #000000;
+  // Texto pequeño y grueso
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+// En la barra inferior la insignia flota sobre el ícono
+.opcion-corta {
+  // Referencia para ubicar la insignia
+  position: relative;
+}
+
+// Insignia sobre el ícono de la barra inferior
+.insignia-flotante {
+  // Ubicada sobre el ícono
+  position: absolute;
+  // Arriba a la derecha
+  top: 0;
+  right: 0.2rem;
+}

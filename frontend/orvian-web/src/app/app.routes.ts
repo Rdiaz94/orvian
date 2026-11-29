@@ -12,6 +12,8 @@ export const routes: Routes = [
   { path: 'login', canActivate: [invitadoGuard], loadComponent: () => import('./features/auth/login').then((m) => m.LoginPage) },
   // Pantalla de registro, solo para quien no tiene sesión
   { path: 'registro', canActivate: [invitadoGuard], loadComponent: () => import('./features/auth/registro').then((m) => m.RegistroPage) },
+  // Política de privacidad, pública: se puede leer antes de registrarse y también con la sesión iniciada
+  { path: 'privacidad', loadComponent: () => import('./features/privacidad/privacidad').then((m) => m.PrivacidadPage) },
   // Zona privada con barra lateral
   {
     // Ruta raíz

@@ -1,0 +1,18 @@
+@if (resultado().etiqueta) {
+  <!-- Medidor; el lector de pantalla anuncia el cambio de nivel -->
+  <div class="medidor" role="status" aria-live="polite" [attr.data-nivel]="resultado().puntaje">
+    <!-- Barras decorativas: la información también está en el texto -->
+    <div class="barras" aria-hidden="true">
+      @for (n of barras; track n) {
+        <!-- Una barra; se rellena si el nivel la alcanza -->
+        <span class="barra" [class.llena]="n <= resultado().puntaje"></span>
+      }
+    </div>
+    <!-- Nivel en texto, para que no dependa solo del color -->
+    <p class="texto">Fortaleza: <strong>{{ resultado().etiqueta }}</strong></p>
+    @for (consejo of resultado().sugerencias; track consejo) {
+      <!-- Consejo para mejorar -->
+      <p class="consejo">{{ consejo }}</p>
+    }
+  </div>
+}

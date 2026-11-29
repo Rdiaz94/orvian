@@ -4,8 +4,6 @@ package com.orvian.api.service;
 // Lista de resultados
 import java.util.List;
 
-// Excepción de Spring cuando se viola una restricción de la base de datos
-import org.springframework.dao.DataIntegrityViolationException;
 // Resultado paginado de una consulta
 import org.springframework.data.domain.Page;
 // Define el orden de una consulta
@@ -21,8 +19,6 @@ import com.orvian.api.dto.GrupoRequest;
 import com.orvian.api.dto.GrupoDetalleResponse;
 // Datos públicos del grupo
 import com.orvian.api.dto.GrupoResponse;
-// Datos de entrada para invitar a una persona
-import com.orvian.api.dto.IntegranteRequest;
 // Datos públicos de un integrante
 import com.orvian.api.dto.IntegranteResponse;
 // Entidad de grupo
@@ -33,8 +29,6 @@ import com.orvian.api.entity.MembresiaGrupo;
 import com.orvian.api.entity.RolGrupo;
 // Entidad de usuario
 import com.orvian.api.entity.Usuario;
-// Excepción de conflicto con datos existentes
-import com.orvian.api.exception.ConflictoException;
 // Excepción cuando un recurso no existe o es ajeno
 import com.orvian.api.exception.NoEncontradoException;
 // Excepción cuando falta el permiso para la acción
@@ -43,6 +37,8 @@ import com.orvian.api.exception.PermisoInsuficienteException;
 import com.orvian.api.exception.SolicitudInvalidaException;
 // Repositorio de grupos
 import com.orvian.api.repository.GrupoRepository;
+// Repositorio de invitaciones
+import com.orvian.api.repository.InvitacionRepository;
 // Repositorio de membresías
 import com.orvian.api.repository.MembresiaGrupoRepository;
 // Repositorio de recursos
@@ -51,8 +47,6 @@ import com.orvian.api.repository.RecursoRepository;
 import com.orvian.api.repository.TareaRepository;
 // Repositorio de usuarios
 import com.orvian.api.repository.UsuarioRepository;
-// Reglas comunes para tratar correos
-import com.orvian.api.util.Correos;
 // Reglas comunes de paginación
 import com.orvian.api.util.Paginacion;
 
@@ -75,10 +69,12 @@ public class GrupoService {
     private final TareaRepository tareas;
     // Acceso a los datos de recursos
     private final RecursoRepository recursos;
+    // Acceso a los datos de invitaciones
+    private final InvitacionRepository invitaciones;
 
     // Spring entrega las dependencias por el constructor
     public GrupoService(GrupoRepository grupos, MembresiaGrupoRepository membresias, UsuarioRepository usuarios, CursoService cursos,
-            AccesoGrupo acceso, TareaRepository tareas, RecursoRepository recursos) {
+            AccesoGrupo acceso, TareaRepository tareas, RecursoRepository recursos, InvitacionRepository invitaciones) {
         // Guarda el repositorio de grupos
         this.grupos = grupos;
         // Guarda el repositorio de membresías
@@ -93,6 +89,8 @@ public class GrupoService {
         this.tareas = tareas;
         // Guarda el repositorio de recursos
         this.recursos = recursos;
+        // Guarda el repositorio de invitaciones
+        this.invitaciones = invitaciones;
     }
 
     // Todo el método se ejecuta en una sola transacción
@@ -139,31 +137,6 @@ public class GrupoService {
 
     // Todo el método se ejecuta en una sola transacción
     @Transactional
-    // Suma a una persona al grupo; solo lo puede hacer el líder
-    public IntegranteResponse agregarIntegrante(Long usuarioId, Long grupoId, IntegranteRequest datos) {
-        // Exige que el usuario sea el líder
-        MembresiaGrupo lider = acceso.exigirLider(usuarioId, grupoId);
-        // Busca a la persona por su correo normalizado
-        Usuario nuevo = usuarios.findByCorreo(Correos.normalizar(datos.correo()))
-                .orElseThrow(() -> new NoEncontradoException("No existe un usuario con ese correo"));
-        // Si ya es integrante, se rechaza
-        if (membresias.existsByGrupoIdAndUsuarioId(grupoId, nuevo.getId())) {
-            // Lanza el conflicto
-            throw integranteRepetido();
-        }
-        // Intenta guardar la membresía
-        try {
-            // Guarda a la persona como miembro y devuelve su versión pública
-            return IntegranteResponse.desde(membresias.save(new MembresiaGrupo(lider.getGrupo(), nuevo, RolGrupo.MIEMBRO)));
-        // Si dos invitaciones simultáneas chocan, la restricción única de la base de datos lo detecta
-        } catch (DataIntegrityViolationException error) {
-            // Se trata igual que un integrante repetido
-            throw integranteRepetido();
-        }
-    }
-
-    // Todo el método se ejecuta en una sola transacción
-    @Transactional
     // El líder quita a un integrante, o cualquier integrante abandona el grupo por su cuenta
     public void quitarIntegrante(Long usuarioId, Long grupoId, Long integranteId) {
         // Exige que quien actúa sea integrante
@@ -197,15 +170,11 @@ public class GrupoService {
         tareas.deleteByGrupoId(grupoId);
         // Borra los recursos del grupo: no se vuelven públicos para no exponer contenido privado
         recursos.deleteByGrupoId(grupoId);
+        // Borra las invitaciones del grupo, pendientes o ya respondidas
+        invitaciones.deleteByGrupoId(grupoId);
         // Borra las membresías porque dependen del grupo
         membresias.deleteByGrupoId(grupoId);
         // Borra el grupo
         grupos.delete(lider.getGrupo());
-    }
-
-    // Construye el conflicto en un solo lugar para no repetir el mensaje
-    private ConflictoException integranteRepetido() {
-        // Mensaje claro para el líder
-        return new ConflictoException("Esa persona ya es integrante del grupo");
     }
 }

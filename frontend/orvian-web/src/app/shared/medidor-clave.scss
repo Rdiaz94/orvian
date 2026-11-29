@@ -1,0 +1,72 @@
+// Contenedor del medidor
+.medidor {
+  // Separación del campo
+  margin-top: 0.5rem;
+}
+
+// Fila de las cuatro barras
+.barras {
+  // Distribución horizontal
+  display: flex;
+  // Espacio entre barras
+  gap: 0.3rem;
+}
+
+// Una barra vacía
+.barra {
+  // Ocupa el mismo ancho que las demás
+  flex: 1;
+  // Altura delgada
+  height: 0.35rem;
+  // Extremos redondeados
+  border-radius: 999px;
+  // Color de barra vacía
+  background: #2a2a35;
+}
+
+// Colores de las barras llenas según el nivel
+.medidor[data-nivel='1'] .barra.llena {
+  // Rojo
+  background: #ff6b78;
+}
+
+.medidor[data-nivel='2'] .barra.llena {
+  // Naranja
+  background: #ff9f43;
+}
+
+.medidor[data-nivel='3'] .barra.llena {
+  // Ámbar de la marca
+  background: var(--or-ambar);
+}
+
+.medidor[data-nivel='4'] .barra.llena {
+  // Verde
+  background: #2ecc71;
+}
+
+// Texto del nivel
+.texto {
+  // Tamaño pequeño
+  font-size: 0.85rem;
+  // Espacios
+  margin: 0.35rem 0 0;
+  // Color apagado
+  color: var(--or-suave);
+}
+
+// Las contraseñas muy débiles o comunes se destacan en rojo
+.medidor[data-nivel='0'] .texto strong {
+  // Rojo claro
+  color: #ff6b78;
+}
+
+// Consejo para mejorar
+.consejo {
+  // Tamaño pequeño
+  font-size: 0.8rem;
+  // Espacios
+  margin: 0.1rem 0 0;
+  // Color apagado
+  color: var(--or-suave);
+}

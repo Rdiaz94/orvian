@@ -8,7 +8,7 @@ import { Observable } from 'rxjs';
 // Dirección de la API según el entorno
 import { environment } from '../../../environments/environment';
 // Tipos de datos
-import { Grupo, GrupoDetalle, GrupoRequest, Integrante, Pagina } from '../modelos';
+import { Grupo, GrupoDetalle, GrupoRequest, Pagina } from '../modelos';
 
 // Consulta los grupos del usuario
 @Injectable({ providedIn: 'root' })
@@ -38,11 +38,6 @@ export class GrupoApi {
     return this.http.get<GrupoDetalle>(`${this.base}/${id}`);
   }
 
-  // Invita a una persona por su correo; solo lo puede hacer el líder
-  agregarIntegrante(id: number, correo: string): Observable<Integrante> {
-    // Envía el correo a la API
-    return this.http.post<Integrante>(`${this.base}/${id}/integrantes`, { correo });
-  }
 
   // Quita a un integrante o abandona el grupo cuando se indica el propio identificador
   quitarIntegrante(id: number, usuarioId: number): Observable<void> {

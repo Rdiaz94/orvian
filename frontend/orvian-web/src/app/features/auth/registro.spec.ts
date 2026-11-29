@@ -54,6 +54,12 @@ describe('RegistroPage', () => {
     campo.dispatchEvent(new Event('input'));
   }
 
+  // Marca la casilla de la política de privacidad como lo haría una persona
+  function aceptarPolitica(): void {
+    // Pulsa la casilla
+    raiz().querySelector<HTMLInputElement>('#aceptaPolitica')!.click();
+  }
+
   // Envía el formulario
   function enviar(): void {
     // Dispara el envío
@@ -67,7 +73,7 @@ describe('RegistroPage', () => {
     // Aparece el logo
     expect(raiz().querySelector('app-logo svg[aria-label="Logo de Orvian"]')).not.toBeNull();
     // Aparecen los campos principales
-    for (const campo of ['#nombre', '#correo', '#contrasena', '#carrera', '#ciclo']) {
+    for (const campo of ['#nombre', '#correo', '#contrasena', '#carrera', '#ciclo', '#aceptaPolitica']) {
       // Cada campo existe
       expect(raiz().querySelector(campo)).not.toBeNull();
     }
@@ -106,11 +112,13 @@ describe('RegistroPage', () => {
     escribir('#nombre', '  Ana Pérez  ');
     escribir('#correo', 'ana@correo.com');
     escribir('#contrasena', 'Clave-123456');
+    // Acepta la política de privacidad
+    aceptarPolitica();
     // Envía el formulario
     enviar();
     // La petición de registro lleva los datos limpios
     const registro = http.expectOne((peticion) => peticion.method === 'POST' && peticion.url.endsWith('/api/auth/registro'));
-    expect(registro.request.body).toEqual({ nombre: 'Ana Pérez', correo: 'ana@correo.com', contrasena: 'Clave-123456', carrera: null, ciclo: null });
+    expect(registro.request.body).toEqual({ nombre: 'Ana Pérez', correo: 'ana@correo.com', contrasena: 'Clave-123456', carrera: null, ciclo: null, aceptaPolitica: true });
     // La API responde con el usuario creado
     registro.flush(USUARIO_PRUEBA);
     // Después inicia sesión con las mismas credenciales
@@ -128,6 +136,8 @@ describe('RegistroPage', () => {
     escribir('#nombre', 'Ana Pérez');
     escribir('#correo', 'ana@correo.com');
     escribir('#contrasena', 'Clave-123456');
+    // Acepta la política de privacidad
+    aceptarPolitica();
     // Envía el formulario
     enviar();
     // La API responde con un conflicto
@@ -136,5 +146,55 @@ describe('RegistroPage', () => {
     fixture.detectChanges();
     // Se muestra el motivo
     expect(raiz().textContent).toContain('Ya existe un usuario registrado');
+  });
+
+  // Consentimiento
+  it('no envía el formulario si no se acepta la política de privacidad', () => {
+    // Escribe datos válidos pero no marca la casilla
+    escribir('#nombre', 'Ana Pérez');
+    escribir('#correo', 'ana@correo.com');
+    escribir('#contrasena', 'Clave-123456');
+    // Envía el formulario
+    enviar();
+    // No se envió ninguna petición
+    http.expectNone((peticion) => peticion.url.endsWith('/api/auth/registro'));
+    // Se muestra el aviso
+    expect(raiz().textContent).toContain('Debes aceptar la política');
+  });
+
+  // Enlace a la política
+  it('enlaza a la política y muestra su versión', () => {
+    // El enlace abre la política en otra pestaña para no perder lo escrito
+    const enlace = raiz().querySelector<HTMLAnchorElement>('a[href$="/privacidad"]');
+    expect(enlace).not.toBeNull();
+    expect(enlace!.target).toBe('_blank');
+    // Se indica la versión
+    expect(raiz().textContent).toContain('versión 1.0');
+  });
+
+  // Contraseña común
+  it('rechaza una contraseña demasiado común sin enviarla', () => {
+    // Escribe datos válidos con una contraseña común
+    escribir('#nombre', 'Ana Pérez');
+    escribir('#correo', 'ana@correo.com');
+    escribir('#contrasena', 'Password123');
+    // Acepta la política
+    aceptarPolitica();
+    // Envía el formulario
+    enviar();
+    // No se envió ninguna petición
+    http.expectNone((peticion) => peticion.url.endsWith('/api/auth/registro'));
+    // Se explica el motivo
+    expect(raiz().textContent).toContain('demasiado común');
+  });
+
+  // Medidor
+  it('muestra el medidor de fortaleza mientras se escribe la contraseña', () => {
+    // Escribe una contraseña fuerte
+    escribir('#contrasena', 'Tormenta-Azul-47');
+    // Actualiza la pantalla
+    fixture.detectChanges();
+    // El medidor muestra el nivel
+    expect(raiz().textContent).toContain('Fortaleza: Fuerte');
   });
 });

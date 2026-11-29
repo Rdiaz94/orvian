@@ -31,7 +31,7 @@
             <!-- Ícono de sobre -->
             <i class="bi bi-envelope icono" aria-hidden="true"></i>
             <!-- Campo de texto -->
-            <input id="correo" type="email" class="form-control or-campo" formControlName="correo" autocomplete="username" placeholder="nombre@universidad.pe" [class.is-invalid]="invalido(formulario.controls.correo)" />
+            <input id="correo" type="email" class="form-control or-campo" formControlName="correo" autocomplete="username" placeholder="nombre@universidad.edu.pe" [class.is-invalid]="invalido(formulario.controls.correo)" />
           </div>
           @if (invalido(formulario.controls.correo)) {
             <!-- Mensaje de validación -->
@@ -68,6 +68,8 @@
 
       <!-- Enlace al registro -->
       <p class="text-secondary mt-4 mb-0">¿No tienes cuenta? <a routerLink="/registro" class="fw-semibold">Regístrate</a></p>
+      <!-- Enlace a la política de privacidad -->
+      <p class="small mt-2 mb-0"><a routerLink="/privacidad" class="text-secondary">Política de privacidad</a></p>
     </div>
   </section>
 

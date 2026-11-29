@@ -10,6 +10,7 @@ import { Router, RouterLink } from '@angular/router';
 // Servicios de la API
 import { CursoApi } from '../../core/api/curso.service';
 import { GrupoApi } from '../../core/api/grupo.service';
+import { InvitacionApi } from '../../core/api/invitacion.service';
 import { TareaGrupoApi } from '../../core/api/tarea-grupo.service';
 // Servicio de sesión
 import { AuthService } from '../../core/auth.service';
@@ -18,7 +19,7 @@ import { mensajeDeError } from '../../core/errores';
 // Utilidad de fechas
 import { estaVencida } from '../../core/fechas';
 // Tipos de datos
-import { Curso, EstadoTarea, GrupoDetalle, Integrante, Tarea } from '../../core/modelos';
+import { Curso, EstadoTarea, GrupoDetalle, Integrante, InvitacionEnviada, Tarea } from '../../core/modelos';
 // Diálogo para crear y editar tareas
 import { TareaFormulario } from '../tareas/tarea-formulario';
 
@@ -49,6 +50,8 @@ export class GrupoDetallePage {
   private readonly api = inject(GrupoApi);
   // Servicio de tareas de grupo
   private readonly tareaApi = inject(TareaGrupoApi);
+  // Servicio de invitaciones
+  private readonly invitacionApi = inject(InvitacionApi);
   // Servicio de cursos
   private readonly cursoApi = inject(CursoApi);
   // Servicio de sesión
@@ -80,6 +83,10 @@ export class GrupoDetallePage {
   protected readonly confirmando = signal<Confirmacion | null>(null);
   // Indica si se está enviando una invitación
   protected readonly invitando = signal(false);
+  // Invitaciones pendientes del grupo, que solo ve el líder
+  protected readonly pendientes = signal<InvitacionEnviada[]>([]);
+  // Mensaje de confirmación después de invitar, o nulo
+  protected readonly mensajeInvitacion = signal<string | null>(null);
 
   // Estados que se pueden filtrar
   protected readonly estados: EstadoTarea[] = ['PENDIENTE', 'EN_PROGRESO', 'HECHA'];
@@ -139,6 +146,11 @@ export class GrupoDetallePage {
         this.cargando.set(false);
         // Carga la primera página de tareas
         this.cargarTareas(0);
+        // Si es líder, carga también las invitaciones pendientes
+        if (detalle.grupo.miRol === 'LIDER') {
+          // Consulta las invitaciones
+          this.cargarInvitaciones();
+        }
       },
       // Si falló, muestra el motivo; un grupo ajeno responde igual que uno inexistente
       error: (error: unknown) => {
@@ -271,18 +283,21 @@ export class GrupoDetallePage {
     }
     // Muestra el estado de envío
     this.invitando.set(true);
-    // Borra el error anterior
+    // Borra los mensajes anteriores
     this.error.set(null);
+    this.mensajeInvitacion.set(null);
     // Envía la invitación
-    this.api.agregarIntegrante(this.grupoId(), this.invitacion.getRawValue().correo.trim()).subscribe({
-      // Si salió bien, limpia el formulario y recarga los integrantes
-      next: () => {
+    this.invitacionApi.invitar(this.grupoId(), this.invitacion.getRawValue().correo.trim()).subscribe({
+      // Si salió bien, limpia el formulario y muestra el mensaje de la API, que es el mismo exista o no la cuenta
+      next: (respuesta) => {
         // Limpia el campo
         this.invitacion.reset();
+        // Muestra la confirmación
+        this.mensajeInvitacion.set(respuesta.mensaje);
         // Termina el envío
         this.invitando.set(false);
-        // Recarga el grupo
-        this.recargarGrupo();
+        // Actualiza la lista de pendientes
+        this.cargarInvitaciones();
       },
       // Si falló, muestra el motivo
       error: (error: unknown) => {
@@ -291,6 +306,31 @@ export class GrupoDetallePage {
         // Termina el envío
         this.invitando.set(false);
       },
+    });
+  }
+
+  // Carga las invitaciones pendientes del grupo
+  protected cargarInvitaciones(): void {
+    // Consulta la API
+    this.invitacionApi.enviadas(this.grupoId()).subscribe({
+      // Si salió bien, guarda la lista
+      next: (lista) => this.pendientes.set(lista),
+      // Si falló, muestra el motivo
+      error: (error: unknown) => this.error.set(mensajeDeError(error)),
+    });
+  }
+
+  // El líder cancela una invitación pendiente
+  protected cancelarInvitacion(invitacion: InvitacionEnviada): void {
+    // Borra los mensajes anteriores
+    this.error.set(null);
+    this.mensajeInvitacion.set(null);
+    // Envía la orden a la API
+    this.invitacionApi.cancelar(this.grupoId(), invitacion.id).subscribe({
+      // Si salió bien, actualiza la lista
+      next: () => this.cargarInvitaciones(),
+      // Si falló, muestra el motivo
+      error: (error: unknown) => this.error.set(mensajeDeError(error)),
     });
   }
 

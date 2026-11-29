@@ -61,6 +61,13 @@ public class Usuario extends EntidadBase {
     // Momento en que el usuario se registró
     private Instant fechaRegistro;
 
+    // Versión de la política de privacidad que la persona aceptó al registrarse
+    @Column(length = 20)
+    private String politicaVersion;
+
+    // Momento exacto en que la persona aceptó la política de privacidad
+    private Instant politicaAceptadaEn;
+
     // Constructor sin argumentos que exige JPA
     protected Usuario() {
     }
@@ -155,5 +162,25 @@ public class Usuario extends EntidadBase {
     public Instant getFechaRegistro() {
         // Retorna la fecha de registro
         return fechaRegistro;
+    }
+
+    // Deja constancia de qué versión de la política aceptó la persona y cuándo
+    public void registrarAceptacion(String version, Instant momento) {
+        // Guarda la versión aceptada
+        this.politicaVersion = version;
+        // Guarda el momento de la aceptación
+        this.politicaAceptadaEn = momento;
+    }
+
+    // Devuelve la versión de la política que aceptó la persona
+    public String getPoliticaVersion() {
+        // Retorna la versión
+        return politicaVersion;
+    }
+
+    // Devuelve el momento en que aceptó la política
+    public Instant getPoliticaAceptadaEn() {
+        // Retorna el momento
+        return politicaAceptadaEn;
     }
 }

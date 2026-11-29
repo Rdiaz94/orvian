@@ -58,6 +58,8 @@ import com.orvian.api.exception.PermisoInsuficienteException;
 import com.orvian.api.exception.SolicitudInvalidaException;
 // Repositorio de grupos
 import com.orvian.api.repository.GrupoRepository;
+// Repositorio de invitaciones
+import com.orvian.api.repository.InvitacionRepository;
 // Repositorio de membresías
 import com.orvian.api.repository.MembresiaGrupoRepository;
 // Repositorio de recursos
@@ -103,6 +105,10 @@ class GrupoServiceTest {
     @Mock
     private RecursoRepository recursos;
 
+    // Repositorio de invitaciones simulado
+    @Mock
+    private InvitacionRepository invitaciones;
+
     // Servicio real que se arma con los simulados y las reglas de acceso reales
     private GrupoService servicio;
 
@@ -111,7 +117,7 @@ class GrupoServiceTest {
     // Arma el servicio con el mismo cableado que usa la aplicación
     void preparar() {
         // Las reglas de acceso son reales y consultan el repositorio simulado
-        servicio = new GrupoService(grupos, membresias, usuarios, cursos, new AccesoGrupo(membresias), tareas, recursos);
+        servicio = new GrupoService(grupos, membresias, usuarios, cursos, new AccesoGrupo(membresias), tareas, recursos, invitaciones);
     }
 
     // Usuario que realiza las acciones
@@ -162,79 +168,6 @@ class GrupoServiceTest {
 
         // Debe responder que no existe
         assertThatThrownBy(() -> servicio.obtener(YO, GRUPO)).isInstanceOf(NoEncontradoException.class);
-    }
-
-    // Marca el método como prueba
-    @Test
-    // Un miembro común no puede invitar a nadie
-    void soloElLiderAgregaIntegrantes() {
-        // El usuario es miembro común
-        yoComo(RolGrupo.MIEMBRO);
-
-        // Debe fallar por falta de permiso
-        assertThatThrownBy(() -> servicio.agregarIntegrante(YO, GRUPO, new IntegranteRequest("ana@correo.com"))).isInstanceOf(PermisoInsuficienteException.class);
-        // Nunca se debe guardar una membresía
-        verify(membresias, never()).save(any(MembresiaGrupo.class));
-    }
-
-    // Marca el método como prueba
-    @Test
-    // Invitar a un correo que no existe debe fallar
-    void rechazaInvitarACorreoInexistente() {
-        // El usuario es líder
-        yoComo(RolGrupo.LIDER);
-        // El correo normalizado no existe
-        when(usuarios.findByCorreo("nadie@correo.com")).thenReturn(Optional.empty());
-
-        // Debe responder que no existe, aunque el correo venga en mayúsculas
-        assertThatThrownBy(() -> servicio.agregarIntegrante(YO, GRUPO, new IntegranteRequest("  NADIE@correo.com "))).isInstanceOf(NoEncontradoException.class);
-    }
-
-    // Marca el método como prueba
-    @Test
-    // No se puede invitar dos veces a la misma persona
-    void rechazaUnIntegranteRepetido() {
-        // El usuario es líder
-        yoComo(RolGrupo.LIDER);
-        // Persona a invitar, con identificador
-        Usuario ana = new Usuario("Ana", "ana@correo.com", "hash", "Ingeniería", 5);
-        // Le asigna el identificador que normalmente pone la base de datos
-        ReflectionTestUtils.setField(ana, "id", OTRO);
-        // La persona existe
-        when(usuarios.findByCorreo("ana@correo.com")).thenReturn(Optional.of(ana));
-        // Ya es integrante
-        when(membresias.existsByGrupoIdAndUsuarioId(GRUPO, OTRO)).thenReturn(true);
-
-        // Debe fallar con un conflicto
-        assertThatThrownBy(() -> servicio.agregarIntegrante(YO, GRUPO, new IntegranteRequest("ana@correo.com"))).isInstanceOf(ConflictoException.class);
-        // Nunca se debe guardar una membresía
-        verify(membresias, never()).save(any(MembresiaGrupo.class));
-    }
-
-    // Marca el método como prueba
-    @Test
-    // El líder puede sumar a una persona como miembro común
-    void agregaUnIntegranteComoMiembro() {
-        // El usuario es líder
-        yoComo(RolGrupo.LIDER);
-        // Persona a invitar, con identificador
-        Usuario ana = new Usuario("Ana", "ana@correo.com", "hash", "Ingeniería", 5);
-        // Le asigna el identificador que normalmente pone la base de datos
-        ReflectionTestUtils.setField(ana, "id", OTRO);
-        // La persona existe
-        when(usuarios.findByCorreo("ana@correo.com")).thenReturn(Optional.of(ana));
-        // Todavía no es integrante
-        when(membresias.existsByGrupoIdAndUsuarioId(GRUPO, OTRO)).thenReturn(false);
-        // El repositorio devuelve la misma membresía que recibe
-        when(membresias.save(any(MembresiaGrupo.class))).thenAnswer(llamada -> llamada.getArgument(0));
-
-        // Invita a Ana
-        IntegranteResponse respuesta = servicio.agregarIntegrante(YO, GRUPO, new IntegranteRequest("ana@correo.com"));
-
-        // Ingresa como miembro común
-        assertThat(respuesta.rolGrupo()).isEqualTo(RolGrupo.MIEMBRO);
-        // La respuesta no expone el correo, solo datos públicos
-        assertThat(respuesta.nombre()).isEqualTo("Ana");
     }
 
     // Marca el método como prueba
@@ -304,6 +237,8 @@ class GrupoServiceTest {
         verify(tareas).deleteByGrupoId(GRUPO);
         // Se borraron los recursos del grupo
         verify(recursos).deleteByGrupoId(GRUPO);
+        // Se borraron las invitaciones
+        verify(invitaciones).deleteByGrupoId(GRUPO);
         // Se borraron las membresías
         verify(membresias).deleteByGrupoId(GRUPO);
         // Se borró el grupo

@@ -177,24 +177,65 @@ Comprobar 'Lista del lider incluye el grupo' @($true) ((($listaGrupos.Cuerpo | C
 $listaAjena = Llamar 'GET' '/api/grupos' $admin $null
 # Comprueba que la lista ajena no lo incluye
 Comprobar 'Lista de un ajeno NO incluye el grupo' @($false) ((($listaAjena.Cuerpo | ConvertFrom-Json).content.id) -contains $gid)
+# Invita a Ana a un grupo y ella acepta; devuelve el estado de la aceptacion
+function Unir($grupoId) {
+    # El lider invita a Ana
+    Llamar 'POST' "/api/grupos/$grupoId/invitaciones" $estudiante '{"correo":"ana@correo.com"}' | Out-Null
+    # Ana busca su invitacion pendiente a ese grupo
+    $recibidas = (Llamar 'GET' '/api/invitaciones' $admin $null).Cuerpo | ConvertFrom-Json
+    # Identificador de esa invitacion
+    $idInv = ($recibidas | Where-Object { $_.grupoId -eq $grupoId } | Select-Object -First 1).id
+    # Ana la acepta
+    return (Llamar 'POST' "/api/invitaciones/$idInv/aceptar" $admin $null).Estado
+}
 # Un no integrante no puede invitarse ni invitar a otros
-Comprobar 'No integrante agrega integrantes' @(404) (Llamar 'POST' "/api/grupos/$gid/integrantes" $admin '{"correo":"ana@correo.com"}').Estado
-# Invitar a un correo inexistente
-Comprobar 'Invitar a un correo inexistente' @(404) (Llamar 'POST' "/api/grupos/$gid/integrantes" $estudiante '{"correo":"nadie@correo.com"}').Estado
+Comprobar 'No integrante invita' @(404) (Llamar 'POST' "/api/grupos/$gid/invitaciones" $admin '{"correo":"ana@correo.com"}').Estado
+# Invitar a un correo inexistente responde igual que a uno con cuenta, para no revelar que correos estan registrados
+Comprobar 'Invitar a un correo inexistente responde 202' @(202) (Llamar 'POST' "/api/grupos/$gid/invitaciones" $estudiante '{"correo":"nadie@correo.com"}').Estado
 # El lider invita a Ana, escribiendo el correo en mayusculas
-$invitacion = Llamar 'POST' "/api/grupos/$gid/integrantes" $estudiante '{"correo":" ANA@correo.com "}'
+$invitacion = Llamar 'POST' "/api/grupos/$gid/invitaciones" $estudiante '{"correo":" ANA@correo.com "}'
 # Comprueba la invitacion
-Comprobar 'Lider invita a un integrante' @(201) $invitacion.Estado
-# Identificador de Ana
-$anaId = ($invitacion.Cuerpo | ConvertFrom-Json).usuarioId
-# Invitarla otra vez es un conflicto
-Comprobar 'Invitar a alguien que ya es integrante' @(409) (Llamar 'POST' "/api/grupos/$gid/integrantes" $estudiante '{"correo":"ana@correo.com"}').Estado
+Comprobar 'Lider invita a una persona' @(202) $invitacion.Estado
+# Ana todavia no pertenece al grupo hasta que acepte
+Comprobar 'Invitada aun no ve el grupo' @(404) (Llamar 'GET' "/api/grupos/$gid" $admin $null).Estado
+# Ana ve su invitacion pendiente
+$recibidas = Llamar 'GET' '/api/invitaciones' $admin $null
+# Comprueba la consulta
+Comprobar 'Invitada ve su invitacion' @(200) $recibidas.Estado
+# Identificador de la invitacion de este grupo
+$invId = (($recibidas.Cuerpo | ConvertFrom-Json) | Where-Object { $_.grupoId -eq $gid } | Select-Object -First 1).id
+# La invitacion no debe exponer correos
+Comprobar 'La invitacion no expone correos' @($false) ($recibidas.Cuerpo -match 'correo')
+# Quien no es el destinatario no puede aceptarla: responde como si no existiera
+Comprobar 'Otro usuario no acepta la invitacion' @(404) (Llamar 'POST' "/api/invitaciones/$invId/aceptar" $estudiante $null).Estado
+# Ana acepta la invitacion
+Comprobar 'Invitada acepta' @(200) (Llamar 'POST' "/api/invitaciones/$invId/aceptar" $admin $null).Estado
+# Aceptarla otra vez no se puede porque ya no esta pendiente
+Comprobar 'Aceptar dos veces' @(404) (Llamar 'POST' "/api/invitaciones/$invId/aceptar" $admin $null).Estado
+# Identificador de Ana, tomado de su cuenta
+$anaId = ((Llamar 'GET' '/api/auth/yo' $admin $null).Cuerpo | ConvertFrom-Json).id
+# Invitar a quien ya es integrante responde igual, sin crear nada
+Comprobar 'Invitar a quien ya es integrante responde 202' @(202) (Llamar 'POST' "/api/grupos/$gid/invitaciones" $estudiante '{"correo":"ana@correo.com"}').Estado
+# El lider ve las invitaciones pendientes
+$pendientes = Llamar 'GET' "/api/grupos/$gid/invitaciones" $estudiante $null
+# Comprueba la consulta
+Comprobar 'Lider ve las invitaciones pendientes' @(200) $pendientes.Estado
+# Solo queda la del correo sin cuenta
+Comprobar 'Solo queda una pendiente' @($true) (@($pendientes.Cuerpo | ConvertFrom-Json).Count -eq 1)
+# Un miembro comun no ve las pendientes
+Comprobar 'Miembro comun no ve las pendientes' @(403) (Llamar 'GET' "/api/grupos/$gid/invitaciones" $admin $null).Estado
+# Identificador de la pendiente
+$pendId = @($pendientes.Cuerpo | ConvertFrom-Json)[0].id
+# El lider cancela la invitacion pendiente
+Comprobar 'Lider cancela una invitacion' @(204) (Llamar 'DELETE' "/api/grupos/$gid/invitaciones/$pendId" $estudiante $null).Estado
+# Cancelarla otra vez no se puede
+Comprobar 'Cancelar dos veces' @(404) (Llamar 'DELETE' "/api/grupos/$gid/invitaciones/$pendId" $estudiante $null).Estado
 # Ahora Ana, ya integrante, ve el grupo
 Comprobar 'Integrante ve el grupo' @(200) (Llamar 'GET' "/api/grupos/$gid" $admin $null).Estado
 # El detalle no debe exponer correos de los integrantes
 Comprobar 'El detalle no expone correos' @($false) ((Llamar 'GET' "/api/grupos/$gid" $admin $null).Cuerpo -match 'correo')
 # Un miembro comun no puede invitar
-Comprobar 'Miembro comun invita' @(403) (Llamar 'POST' "/api/grupos/$gid/integrantes" $admin '{"correo":"luis@correo.com"}').Estado
+Comprobar 'Miembro comun invita' @(403) (Llamar 'POST' "/api/grupos/$gid/invitaciones" $admin '{"correo":"luis@correo.com"}').Estado
 # Un miembro comun no puede expulsar al lider
 Comprobar 'Miembro comun expulsa al lider' @(403) (Llamar 'DELETE' "/api/grupos/$gid/integrantes/$liderId" $admin $null).Estado
 # Un miembro comun no puede eliminar el grupo
@@ -205,8 +246,16 @@ Comprobar 'Lider abandona su grupo' @(400) (Llamar 'DELETE' "/api/grupos/$gid/in
 Comprobar 'Lider quita a un integrante' @(204) (Llamar 'DELETE' "/api/grupos/$gid/integrantes/$anaId" $estudiante $null).Estado
 # Ana ya no ve el grupo
 Comprobar 'Ex integrante ya no ve el grupo' @(404) (Llamar 'GET' "/api/grupos/$gid" $admin $null).Estado
-# El lider la invita de nuevo para probar que ella puede irse sola
-Comprobar 'Lider vuelve a invitar' @(201) (Llamar 'POST' "/api/grupos/$gid/integrantes" $estudiante '{"correo":"ana@correo.com"}').Estado
+# El lider invita a Ana otra vez y ella rechaza
+Llamar 'POST' "/api/grupos/$gid/invitaciones" $estudiante '{"correo":"ana@correo.com"}' | Out-Null
+# Ana busca la invitacion
+$invRechazo = (((Llamar 'GET' '/api/invitaciones' $admin $null).Cuerpo | ConvertFrom-Json) | Where-Object { $_.grupoId -eq $gid } | Select-Object -First 1).id
+# Ana la rechaza
+Comprobar 'Invitada rechaza' @(204) (Llamar 'POST' "/api/invitaciones/$invRechazo/rechazar" $admin $null).Estado
+# Quien rechazo no ve el grupo
+Comprobar 'Quien rechazo no ve el grupo' @(404) (Llamar 'GET' "/api/grupos/$gid" $admin $null).Estado
+# El lider invita otra vez y ella acepta, para probar que puede irse sola
+Comprobar 'Lider vuelve a invitar y ella acepta' @(200) (Unir $gid)
 # Ana abandona el grupo por su cuenta
 Comprobar 'Miembro abandona el grupo' @(204) (Llamar 'DELETE' "/api/grupos/$gid/integrantes/$anaId" $admin $null).Estado
 # El lider elimina el grupo y limpia la prueba
@@ -230,7 +279,7 @@ Comprobar 'Lider crea tarea de grupo' @(201) $t1r.Estado
 # Identificador de la tarea del lider
 $t1 = ($t1r.Cuerpo | ConvertFrom-Json).id
 # El lider invita a Ana al grupo
-Comprobar 'Lider invita a Ana' @(201) (Llamar 'POST' "/api/grupos/$g4id/integrantes" $estudiante '{"correo":"ana@correo.com"}').Estado
+Comprobar 'Lider invita a Ana y ella acepta' @(200) (Unir $g4id)
 # El lider asigna una tarea a Ana
 $t2r = Llamar 'POST' "/api/grupos/$g4id/tareas" $estudiante ('{"titulo":"Tarea de Ana","responsableId":' + $anaId + '}')
 # Comprueba la creacion
@@ -326,7 +375,7 @@ Comprobar 'No integrante consulta el de grupo' @(404) (Llamar 'GET' "/api/recurs
 # Ana no puede descargarlo
 Comprobar 'No integrante descarga el de grupo' @(404) (Llamar 'POST' "/api/recursos/$($r2.id)/descarga" $admin $null).Estado
 # El lider invita a Ana
-Comprobar 'Lider invita a Ana' @(201) (Llamar 'POST' "/api/grupos/$g6id/integrantes" $estudiante '{"correo":"ana@correo.com"}').Estado
+Comprobar 'Lider invita a Ana y ella acepta' @(200) (Unir $g6id)
 # Lista de Ana, ya integrante
 $listaB = (Llamar 'GET' '/api/recursos' $admin $null).Cuerpo | ConvertFrom-Json
 # Ahora si ve el recurso del grupo
@@ -435,6 +484,18 @@ Comprobar 'La contrasena vieja ya no sirve' @(401) (Llamar 'POST' '/api/auth/log
 Comprobar 'Se restaura la contrasena original' @(204) (Llamar 'PUT' '/api/perfil/contrasena' $estudiante '{"contrasenaActual":"Clave-nueva-987","contrasenaNueva":"Clave-654321"}').Estado
 # Con la contrasena original se vuelve a entrar
 Comprobar 'Entra otra vez con la original' @(200) (Llamar 'POST' '/api/auth/login' $null (@{ correo = 'luis@correo.com'; contrasena = 'Clave-654321' } | ConvertTo-Json)).Estado
+
+# ===== Consentimiento de la politica de privacidad =====
+# Registrarse sin aceptar la politica no esta permitido
+Comprobar 'Registro sin aceptar la politica' @(400) (Llamar 'POST' '/api/auth/registro' $null '{"nombre":"Prueba","correo":"prueba.politica@correo.com","contrasena":"Clave-123456","aceptaPolitica":false}').Estado
+# Tampoco si se omite el campo
+Comprobar 'Registro sin el campo de politica' @(400) (Llamar 'POST' '/api/auth/registro' $null '{"nombre":"Prueba","correo":"prueba.politica@correo.com","contrasena":"Clave-123456"}').Estado
+
+# ===== Contrasenas comunes =====
+# El registro rechaza una contrasena comun aunque los demas datos sean validos
+Comprobar 'Registro con contrasena comun' @(400) (Llamar 'POST' '/api/auth/registro' $null '{"nombre":"Prueba","correo":"prueba.comun@correo.com","contrasena":"Password123","aceptaPolitica":true}').Estado
+# El cambio de contrasena rechaza una contrasena comun
+Comprobar 'Cambio a una contrasena comun' @(400) (Llamar 'PUT' '/api/perfil/contrasena' $estudiante '{"contrasenaActual":"Clave-654321","contrasenaNueva":"qwerty123"}').Estado
 
 # Resumen final
 Write-Host "`nResultado: $global:ok correctas, $global:falla fallidas" -ForegroundColor Cyan

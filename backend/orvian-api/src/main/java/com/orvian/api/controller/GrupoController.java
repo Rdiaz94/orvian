@@ -34,10 +34,6 @@ import com.orvian.api.dto.GrupoRequest;
 import com.orvian.api.dto.GrupoDetalleResponse;
 // Datos públicos del grupo
 import com.orvian.api.dto.GrupoResponse;
-// Datos de entrada para invitar a una persona
-import com.orvian.api.dto.IntegranteRequest;
-// Datos públicos de un integrante
-import com.orvian.api.dto.IntegranteResponse;
 // Obtiene quién hace la petición
 import com.orvian.api.security.Identidad;
 // Servicio de grupos
@@ -85,16 +81,6 @@ public class GrupoController {
     public GrupoDetalleResponse obtener(@AuthenticationPrincipal Jwt token, @PathVariable Long id) {
         // El usuario sale del token
         return grupoService.obtener(Identidad.idDe(token), id);
-    }
-
-    // Responde a POST /api/grupos/{id}/integrantes
-    @PostMapping("/{id}/integrantes")
-    // Valida los datos recibidos y suma a la persona al grupo
-    public ResponseEntity<IntegranteResponse> agregarIntegrante(@AuthenticationPrincipal Jwt token, @PathVariable Long id, @Valid @RequestBody IntegranteRequest datos) {
-        // Delega la lógica en el servicio
-        IntegranteResponse nuevo = grupoService.agregarIntegrante(Identidad.idDe(token), id, datos);
-        // Responde 201 Created con el integrante
-        return ResponseEntity.status(HttpStatus.CREATED).body(nuevo);
     }
 
     // Responde a DELETE /api/grupos/{id}/integrantes/{integranteId}

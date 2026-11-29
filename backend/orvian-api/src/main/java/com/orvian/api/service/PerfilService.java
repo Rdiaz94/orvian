@@ -22,6 +22,8 @@ import com.orvian.api.exception.CredencialesInvalidasException;
 import com.orvian.api.exception.SolicitudInvalidaException;
 // Repositorio de usuarios
 import com.orvian.api.repository.UsuarioRepository;
+// Detección de contraseñas con datos personales
+import com.orvian.api.util.ContrasenasComunes;
 
 // Lógica de negocio del perfil: cada usuario solo puede modificar su propia cuenta, que sale del token
 @Service
@@ -75,6 +77,11 @@ public class PerfilService {
             limite.registrarFallo(ip, usuario.getCorreo());
             // Rechaza la petición con el motivo
             throw new SolicitudInvalidaException("La contraseña actual no es correcta");
+        }
+        // La nueva no puede contener el nombre ni partes del correo
+        if (ContrasenasComunes.contieneDatosPersonales(datos.contrasenaNueva(), usuario.getCorreo(), usuario.getNombre())) {
+            // Rechaza la petición con el motivo
+            throw new SolicitudInvalidaException("La contraseña no debe contener tu nombre ni tu correo");
         }
         // La nueva debe ser distinta de la actual
         if (cifrador.matches(datos.contrasenaNueva(), usuario.getContrasenaHash())) {

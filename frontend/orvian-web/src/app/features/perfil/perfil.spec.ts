@@ -188,4 +188,18 @@ describe('PerfilPage', () => {
     // Vuelve al login
     expect(navegar).toHaveBeenCalledWith(['/login']);
   });
+
+  // Contraseña común
+  it('no cambia la contraseña si la nueva es demasiado común', () => {
+    // Escribe una contraseña nueva común
+    escribir('#actual', 'Actual-123');
+    escribir('#nueva', 'qwerty123');
+    escribir('#confirmacion', 'qwerty123');
+    // Envía el formulario
+    enviar('#form-clave');
+    // No se envió nada
+    http.expectNone((peticion) => peticion.method === 'PUT');
+    // Se explica el motivo
+    expect(raiz().textContent).toContain('demasiado común');
+  });
 });
