@@ -1,0 +1,15 @@
+# Plantilla del archivo de configuración local. NO contiene secretos reales.
+# Lo normal es crearlo con scripts\preparar_entorno_local.ps1; si prefieres hacerlo a mano:
+#   1) copia este archivo con el nombre application-local.properties (sin la extensión .ejemplo),
+#   2) reemplaza los dos valores, y
+#   3) nunca lo subas a Git (ya está en .gitignore).
+
+# Contraseña que le pusiste al usuario orvian_app en PostgreSQL
+spring.datasource.password=CAMBIAR_POR_TU_CLAVE
+
+# Secreto para firmar los tokens: 32 bytes aleatorios en Base64 (el script los genera por ti)
+orvian.seguridad.jwt.secreto=GENERAR_32_BYTES_EN_BASE64
+
+# Documentación Swagger, solo para desarrollo
+springdoc.api-docs.enabled=true
+springdoc.swagger-ui.enabled=true
