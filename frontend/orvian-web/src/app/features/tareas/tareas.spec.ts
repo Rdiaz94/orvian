@@ -1,5 +1,7 @@
 // Utilidades de pruebas de Angular
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Servicio de avisos
+import { AvisosService } from '../../core/avisos.service';
 // Cliente HTTP y su versión de pruebas
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -145,6 +147,8 @@ describe('TareasPage', () => {
     http.expectOne((peticion) => peticion.method === 'DELETE' && peticion.url.endsWith('/api/tareas/1')).flush(null, { status: 204, statusText: 'No Content' });
     // Se recarga la columna
     peticionDeTareas('PENDIENTE').flush(pagina([]));
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Tarea borrada');
   });
 
   // Crear una tarea

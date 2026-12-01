@@ -1,0 +1,36 @@
+// Bloques en una columna
+.lista {
+  // Distribución en cuadrícula de una columna
+  display: grid;
+  // Espacio entre bloques
+  gap: 0.75rem;
+}
+
+// Un bloque con brillo que recorre de izquierda a derecha
+.bloque {
+  // Degradado que simula el brillo
+  background: linear-gradient(90deg, #17171f 25%, #23232e 50%, #17171f 75%);
+  // El degradado es más ancho que el bloque para poder moverse
+  background-size: 200% 100%;
+  // Esquinas redondeadas como las tarjetas
+  border-radius: 1rem;
+  // Movimiento continuo
+  animation: brillo 1.4s linear infinite;
+}
+
+// Mueve el degradado
+@keyframes brillo {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+// Quien prefiere menos movimiento ve los bloques quietos
+@media (prefers-reduced-motion: reduce) {
+  .bloque {
+    animation: none;
+  }
+}

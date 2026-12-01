@@ -1,0 +1,107 @@
+// Pila de avisos fija en la pantalla
+.avisos {
+  // Siempre visible
+  position: fixed;
+  // Por encima del contenido y de los diálogos
+  z-index: 2000;
+  // Centrada abajo, sobre la barra inferior en celular
+  bottom: 5.5rem;
+  left: 50%;
+  // Centrado exacto
+  transform: translateX(-50%);
+  // Los avisos se apilan hacia arriba
+  display: flex;
+  flex-direction: column;
+  // Espacio entre avisos
+  gap: 0.5rem;
+  // Ancho adaptable
+  width: min(26rem, calc(100% - 2rem));
+  // No bloquea los clics en lo que está debajo
+  pointer-events: none;
+}
+
+// En pantallas grandes baja más, porque no hay barra inferior
+@media (min-width: 992px) {
+  .avisos {
+    // Más cerca del borde inferior
+    bottom: 1.5rem;
+  }
+}
+
+// Un aviso
+.aviso {
+  // Ícono, texto y botón en una fila
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  // Espacio interior
+  padding: 0.7rem 0.9rem;
+  // Esquinas redondeadas
+  border-radius: 1rem;
+  // Fondo oscuro con borde sutil
+  background: #17171f;
+  border: 1px solid #2a2a35;
+  // Sombra para separarlo del fondo
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.5);
+  // Sí recibe clics
+  pointer-events: auto;
+  // Entrada suave
+  animation: entrada 0.25s ease-out;
+
+  // Ícono de éxito
+  &[data-tipo='exito'] .bi:first-child {
+    color: #2ecc71;
+  }
+
+  // Ícono de información
+  &[data-tipo='info'] .bi:first-child {
+    color: #5aa2ff;
+  }
+
+  // Ícono de error
+  &[data-tipo='error'] .bi:first-child {
+    color: #ff6b78;
+  }
+}
+
+// Texto del aviso
+.texto {
+  // Ocupa el espacio disponible
+  flex: 1;
+}
+
+// Botón de cerrar
+.cerrar {
+  // Sin fondo ni borde
+  background: transparent;
+  border: 0;
+  // Color apagado
+  color: var(--or-suave);
+  // Zona de clic cómoda
+  padding: 0.2rem 0.4rem;
+  border-radius: 999px;
+
+  // Al pasar el cursor
+  &:hover {
+    color: #ffffff;
+  }
+}
+
+// Animación de entrada
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Quien prefiere menos movimiento no ve la animación
+@media (prefers-reduced-motion: reduce) {
+  .aviso {
+    animation: none;
+  }
+}

@@ -1,5 +1,9 @@
 // Utilidades de Angular
 import { Component, OnInit, effect, inject, input, signal, untracked } from '@angular/core';
+// Marcador de carga
+import { Esqueleto } from '../../shared/esqueleto';
+// Avisos breves de confirmación
+import { AvisosService } from '../../core/avisos.service';
 // Navegación entre pantallas
 import { Router } from '@angular/router';
 
@@ -27,7 +31,7 @@ const TAMANO_TOP = 10;
   // Nombre de la etiqueta HTML
   selector: 'app-recursos',
   // Componentes que usa su plantilla
-  imports: [RecursoTarjeta, RecursoFormulario],
+  imports: [RecursoTarjeta, RecursoFormulario, Esqueleto],
   // Archivo de la plantilla
   templateUrl: './recursos.html',
   // Archivo de los estilos
@@ -39,6 +43,8 @@ export class RecursosPage implements OnInit {
 
   // Servicio de recursos
   private readonly api = inject(RecursoApi);
+  // Avisos breves de confirmación
+  private readonly avisos = inject(AvisosService);
   // Servicio de cursos
   private readonly cursoApi = inject(CursoApi);
   // Servicio de grupos
@@ -214,7 +220,12 @@ export class RecursosPage implements OnInit {
     // Envía la orden a la API
     this.api.eliminar(recurso.id).subscribe({
       // Si salió bien, recarga las listas
-      next: () => this.recargarTodo(),
+      next: () => {
+        // Recarga las listas
+        this.recargarTodo();
+        // Confirma que se borró
+        this.avisos.mostrar('Recurso borrado');
+      },
       // Si falló, muestra el motivo
       error: (error: unknown) => this.error.set(mensajeDeError(error)),
     });
@@ -250,6 +261,8 @@ export class RecursosPage implements OnInit {
   protected alGuardar(): void {
     // Cierra el diálogo
     this.dialogoAbierto.set(false);
+    // Confirma que se guardó
+    this.avisos.mostrar('Recurso guardado');
     // Recarga las listas
     this.recargarTodo();
   }

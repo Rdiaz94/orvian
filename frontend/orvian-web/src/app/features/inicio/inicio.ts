@@ -2,6 +2,8 @@
 import { DatePipe } from '@angular/common';
 // Utilidades de Angular
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+// Marcador de carga
+import { Esqueleto } from '../../shared/esqueleto';
 // Enlaces entre pantallas
 import { RouterLink } from '@angular/router';
 // Operadores de flujos de datos
@@ -36,7 +38,7 @@ interface Panel {
   // Nombre de la etiqueta HTML
   selector: 'app-inicio',
   // Componentes y utilidades que usa su plantilla
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, Esqueleto],
   // Archivo de la plantilla
   templateUrl: './inicio.html',
   // Archivo de los estilos

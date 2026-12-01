@@ -2,6 +2,10 @@
 import { DatePipe } from '@angular/common';
 // Utilidades de Angular
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+// Marcador de carga
+import { Esqueleto } from '../../shared/esqueleto';
+// Avisos breves de confirmación
+import { AvisosService } from '../../core/avisos.service';
 // Formularios reactivos
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 // Navegación entre pantallas
@@ -36,7 +40,7 @@ type Confirmacion = { tipo: 'grupo' } | { tipo: 'abandono' } | { tipo: 'integran
   // Nombre de la etiqueta HTML
   selector: 'app-grupo-detalle',
   // Componentes y utilidades que usa su plantilla
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, TareaFormulario],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, TareaFormulario, Esqueleto],
   // Archivo de la plantilla
   templateUrl: './grupo-detalle.html',
 })
@@ -46,6 +50,8 @@ export class GrupoDetallePage {
 
   // Constructor de formularios con campos que nunca son nulos
   private readonly fb = inject(NonNullableFormBuilder);
+  // Avisos breves de confirmación
+  private readonly avisos = inject(AvisosService);
   // Servicio de grupos
   private readonly api = inject(GrupoApi);
   // Servicio de tareas de grupo
@@ -268,6 +274,8 @@ export class GrupoDetallePage {
   protected alGuardar(): void {
     // Cierra el diálogo
     this.dialogoAbierto.set(false);
+    // Confirma que se guardó
+    this.avisos.mostrar('Tarea guardada');
     // Recarga la lista
     this.cargarTareas(0);
   }
@@ -328,7 +336,12 @@ export class GrupoDetallePage {
     // Envía la orden a la API
     this.invitacionApi.cancelar(this.grupoId(), invitacion.id).subscribe({
       // Si salió bien, actualiza la lista
-      next: () => this.cargarInvitaciones(),
+      next: () => {
+        // Actualiza la lista
+        this.cargarInvitaciones();
+        // Confirma que se canceló
+        this.avisos.mostrar('Invitación cancelada');
+      },
       // Si falló, muestra el motivo
       error: (error: unknown) => this.error.set(mensajeDeError(error)),
     });
@@ -352,22 +365,22 @@ export class GrupoDetallePage {
       // Eliminar el grupo completo
       case 'grupo':
         // Envía la orden y vuelve a la lista de grupos
-        this.api.eliminar(this.grupoId()).subscribe({ next: () => void this.router.navigate(['/grupos']), error: (error: unknown) => this.error.set(mensajeDeError(error)) });
+        this.api.eliminar(this.grupoId()).subscribe({ next: () => { this.avisos.mostrar('Grupo eliminado'); void this.router.navigate(['/grupos']); }, error: (error: unknown) => this.error.set(mensajeDeError(error)) });
         break;
       // Abandonar el grupo
       case 'abandono':
         // Quita al propio usuario y vuelve a la lista de grupos
-        this.api.quitarIntegrante(this.grupoId(), this.miId() ?? 0).subscribe({ next: () => void this.router.navigate(['/grupos']), error: (error: unknown) => this.error.set(mensajeDeError(error)) });
+        this.api.quitarIntegrante(this.grupoId(), this.miId() ?? 0).subscribe({ next: () => { this.avisos.mostrar('Saliste del grupo'); void this.router.navigate(['/grupos']); }, error: (error: unknown) => this.error.set(mensajeDeError(error)) });
         break;
       // Quitar a otro integrante
       case 'integrante':
         // Quita al integrante y recarga el grupo
-        this.api.quitarIntegrante(this.grupoId(), accion.id).subscribe({ next: () => this.recargarGrupo(), error: (error: unknown) => this.error.set(mensajeDeError(error)) });
+        this.api.quitarIntegrante(this.grupoId(), accion.id).subscribe({ next: () => { this.recargarGrupo(); this.avisos.mostrar('Integrante quitado'); }, error: (error: unknown) => this.error.set(mensajeDeError(error)) });
         break;
       // Borrar una tarea
       case 'tarea':
         // Borra la tarea y recarga la lista
-        this.tareaApi.eliminar(this.grupoId(), accion.id).subscribe({ next: () => this.cargarTareas(0), error: (error: unknown) => this.error.set(mensajeDeError(error)) });
+        this.tareaApi.eliminar(this.grupoId(), accion.id).subscribe({ next: () => { this.cargarTareas(0); this.avisos.mostrar('Tarea borrada'); }, error: (error: unknown) => this.error.set(mensajeDeError(error)) });
         break;
     }
   }

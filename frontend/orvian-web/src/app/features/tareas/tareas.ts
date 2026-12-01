@@ -2,6 +2,8 @@
 import { DatePipe } from '@angular/common';
 // Utilidades de Angular
 import { Component, OnInit, inject, signal } from '@angular/core';
+// Avisos breves de confirmación
+import { AvisosService } from '../../core/avisos.service';
 
 // Servicios de la API
 import { CursoApi } from '../../core/api/curso.service';
@@ -64,6 +66,8 @@ const COLUMNAS_INICIALES: Columna[] = [
 export class TareasPage implements OnInit {
   // Servicio de tareas
   private readonly api = inject(TareaApi);
+  // Avisos breves de confirmación
+  private readonly avisos = inject(AvisosService);
   // Servicio de cursos
   private readonly cursoApi = inject(CursoApi);
 
@@ -247,6 +251,8 @@ export class TareasPage implements OnInit {
   protected alGuardar(): void {
     // Cierra el diálogo
     this.dialogoAbierto.set(false);
+    // Confirma que se guardó
+    this.avisos.mostrar('Tarea guardada');
     // La fecha o el estado pueden cambiar el orden, así que se recarga todo
     this.recargar(['PENDIENTE', 'EN_PROGRESO', 'HECHA']);
   }
@@ -270,7 +276,12 @@ export class TareasPage implements OnInit {
     // Envía la orden a la API
     this.api.eliminar(tarea.id).subscribe({
       // Si salió bien, recarga su columna
-      next: () => this.recargar([tarea.estado]),
+      next: () => {
+        // Recarga su columna
+        this.recargar([tarea.estado]);
+        // Confirma que se borró
+        this.avisos.mostrar('Tarea borrada');
+      },
       // Si falló, muestra el motivo
       error: (error: unknown) => this.error.set(mensajeDeError(error)),
     });

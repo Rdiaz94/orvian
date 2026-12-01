@@ -1,5 +1,7 @@
 // Utilidades de Angular
 import { Component, OnInit, inject, signal } from '@angular/core';
+// Marcador de carga
+import { Esqueleto } from '../../shared/esqueleto';
 // Formularios reactivos
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -22,7 +24,7 @@ type Pestana = 'usuarios' | 'cursos';
   // Nombre de la etiqueta HTML
   selector: 'app-admin',
   // Módulos que usa su plantilla
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Esqueleto],
   // Archivo de la plantilla
   templateUrl: './admin.html',
 })

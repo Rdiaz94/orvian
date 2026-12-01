@@ -28,7 +28,8 @@
     <h2 class="h5 fw-bold mb-3">Usuarios ({{ totalUsuarios() }})</h2>
     @if (cargandoUsuarios() && usuarios().length === 0) {
       <!-- Indicador de carga -->
-      <div class="text-center py-3" role="status"><span class="spinner-border spinner-border-sm text-warning" aria-hidden="true"></span><span class="visually-hidden">Cargando</span></div>
+      <!-- Marcador de carga -->
+  <app-esqueleto [cantidad]="5" alto="2.5rem" />
     } @else {
       <!-- Contenedor con desplazamiento horizontal en pantallas pequeñas -->
       <div class="table-responsive">

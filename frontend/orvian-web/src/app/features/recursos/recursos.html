@@ -57,7 +57,8 @@
 <h2 class="h5 fw-bold mt-3 mb-3">{{ hayFiltros() ? 'Resultados (' + total() + ')' : 'Biblioteca' }}</h2>
 @if (cargando() && items().length === 0) {
   <!-- Indicador de carga -->
-  <div class="text-center py-4" role="status"><span class="spinner-border text-warning" aria-hidden="true"></span><span class="visually-hidden">Cargando</span></div>
+  <!-- Marcador de carga -->
+  <app-esqueleto [cantidad]="4" alto="5rem" />
 } @else if (items().length === 0) {
   <!-- Mensaje cuando no hay resultados -->
   <p class="text-secondary">{{ hayFiltros() ? 'No hay recursos que coincidan con tu búsqueda.' : 'Aún no hay recursos. ¡Comparte el primero!' }}</p>

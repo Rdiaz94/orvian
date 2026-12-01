@@ -1,5 +1,7 @@
 // Utilidades de pruebas de Angular
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Servicio de avisos
+import { AvisosService } from '../../core/avisos.service';
 // Cliente HTTP y su versión de pruebas
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -198,6 +200,8 @@ describe('GrupoDetallePage', () => {
     fixture.detectChanges();
     // Ya no aparece
     expect(raiz().textContent).not.toContain('maria@correo.com');
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Invitación cancelada');
   });
 
   // Quitar a alguien
@@ -216,6 +220,8 @@ describe('GrupoDetallePage', () => {
     http.expectOne((peticion) => peticion.method === 'DELETE' && peticion.url.endsWith('/api/grupos/7/integrantes/2')).flush(null, { status: 204, statusText: 'No Content' });
     // Se recarga el grupo
     http.expectOne((peticion) => peticion.method === 'GET' && peticion.url.endsWith('/api/grupos/7')).flush(crearDetalle('LIDER'));
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Integrante quitado');
   });
 
   // Abandonar
@@ -232,6 +238,8 @@ describe('GrupoDetallePage', () => {
     http.expectOne((peticion) => peticion.method === 'DELETE' && peticion.url.endsWith('/api/grupos/7/integrantes/1')).flush(null, { status: 204, statusText: 'No Content' });
     // Vuelve a la lista de grupos
     expect(navegar).toHaveBeenCalledWith(['/grupos']);
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Saliste del grupo');
   });
 
   // Eliminar el grupo
@@ -248,6 +256,8 @@ describe('GrupoDetallePage', () => {
     http.expectOne((peticion) => peticion.method === 'DELETE' && peticion.url.endsWith('/api/grupos/7')).flush(null, { status: 204, statusText: 'No Content' });
     // Vuelve a la lista de grupos
     expect(navegar).toHaveBeenCalledWith(['/grupos']);
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Grupo eliminado');
   });
 
   // Permisos sobre las tareas: miembro

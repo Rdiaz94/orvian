@@ -1,5 +1,7 @@
 // Utilidades de pruebas de Angular
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Servicio de avisos
+import { AvisosService } from '../../core/avisos.service';
 // Cliente HTTP y su versión de pruebas
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -229,6 +231,8 @@ describe('RecursosPage', () => {
     // Se recargan las dos listas
     consulta('RECIENTES').flush(pagina([]));
     consulta('POPULARES').flush(pagina([]));
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Recurso borrado');
   });
 
   // Compartir un recurso

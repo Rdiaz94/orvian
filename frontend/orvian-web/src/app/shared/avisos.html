@@ -1,0 +1,14 @@
+<!-- Contenedor de avisos; el lector de pantalla los anuncia sin interrumpir -->
+<div class="avisos" role="status" aria-live="polite">
+  @for (aviso of servicio.avisos(); track aviso.id) {
+    <!-- Un aviso -->
+    <div class="aviso" [attr.data-tipo]="aviso.tipo">
+      <!-- Ícono según el tipo -->
+      <i class="bi" [class]="aviso.tipo === 'exito' ? 'bi-check-circle-fill' : aviso.tipo === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill'" aria-hidden="true"></i>
+      <!-- Texto del aviso -->
+      <span class="texto">{{ aviso.texto }}</span>
+      <!-- Cierra el aviso -->
+      <button type="button" class="cerrar" aria-label="Cerrar aviso" (click)="servicio.cerrar(aviso.id)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+  }
+</div>

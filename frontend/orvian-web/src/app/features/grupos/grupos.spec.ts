@@ -1,5 +1,7 @@
 // Utilidades de pruebas de Angular
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Servicio de avisos
+import { AvisosService } from '../../core/avisos.service';
 // Cliente HTTP y su versión de pruebas
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -127,6 +129,8 @@ describe('GruposPage', () => {
     creacion.flush(crearGrupo({ id: 9, nombre: 'Equipo Alfa' }));
     // Lleva al detalle del grupo nuevo
     expect(navegar).toHaveBeenCalledWith(['/grupos', 9]);
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Grupo creado');
   });
 
   // Validación
@@ -175,6 +179,8 @@ describe('GruposPage', () => {
     aceptacion.flush(crearGrupo({ id: 9, nombre: 'Equipo Alfa', miRol: 'MIEMBRO' }));
     // Lleva al grupo
     expect(navegar).toHaveBeenCalledWith(['/grupos', 9]);
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Invitación aceptada');
   });
 
   // Rechazar
@@ -189,5 +195,7 @@ describe('GruposPage', () => {
     fixture.detectChanges();
     // La bandeja desaparece
     expect(raiz().textContent).not.toContain('Invitaciones pendientes');
+    // Se mostró el aviso de confirmación
+    expect(TestBed.inject(AvisosService).avisos().map((aviso) => aviso.texto)).toContain('Invitación rechazada');
   });
 });

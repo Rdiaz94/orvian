@@ -40,7 +40,8 @@
 
 @if (cargando() && grupos().length === 0) {
   <!-- Indicador de carga -->
-  <div class="text-center py-4" role="status"><span class="spinner-border text-warning" aria-hidden="true"></span><span class="visually-hidden">Cargando</span></div>
+  <!-- Marcador de carga -->
+  <app-esqueleto [cantidad]="3" alto="6rem" />
 } @else if (grupos().length === 0) {
   <!-- Mensaje cuando no hay grupos -->
   <p class="text-secondary">Todavía no perteneces a ningún grupo. Crea el primero o pide que te inviten.</p>

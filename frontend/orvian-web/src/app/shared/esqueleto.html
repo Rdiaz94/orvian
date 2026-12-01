@@ -1,0 +1,9 @@
+<!-- Región de estado: el lector de pantalla anuncia que se está cargando -->
+<div class="lista" role="status" aria-busy="true">
+  <!-- Texto solo para lectores de pantalla -->
+  <span class="visually-hidden">Cargando</span>
+  @for (fila of filas(); track fila) {
+    <!-- Un bloque gris animado -->
+    <div class="bloque" [style.height]="alto()" aria-hidden="true"></div>
+  }
+</div>

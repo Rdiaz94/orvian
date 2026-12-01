@@ -1,6 +1,7 @@
 @if (cargando()) {
   <!-- Indicador de carga -->
-  <div class="text-center py-5" role="status"><span class="spinner-border text-warning" aria-hidden="true"></span><span class="visually-hidden">Cargando</span></div>
+  <!-- Marcador de carga -->
+  <app-esqueleto [cantidad]="3" alto="7rem" />
 } @else if (error(); as mensaje) {
   <!-- Error al cargar -->
   <div class="alert alert-danger d-flex justify-content-between align-items-center" role="alert">

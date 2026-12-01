@@ -2,6 +2,10 @@
 import { DatePipe } from '@angular/common';
 // Utilidades de Angular
 import { Component, OnInit, inject, signal } from '@angular/core';
+// Marcador de carga
+import { Esqueleto } from '../../shared/esqueleto';
+// Avisos breves de confirmación
+import { AvisosService } from '../../core/avisos.service';
 // Navegación entre pantallas
 import { Router, RouterLink } from '@angular/router';
 
@@ -25,13 +29,15 @@ const TAMANO_PAGINA = 12;
   // Nombre de la etiqueta HTML
   selector: 'app-grupos',
   // Componentes que usa su plantilla
-  imports: [DatePipe, RouterLink, GrupoFormulario],
+  imports: [DatePipe, RouterLink, GrupoFormulario, Esqueleto],
   // Archivo de la plantilla
   templateUrl: './grupos.html',
 })
 export class GruposPage implements OnInit {
   // Servicio de grupos
   private readonly api = inject(GrupoApi);
+  // Avisos breves de confirmación
+  private readonly avisos = inject(AvisosService);
   // Servicio de cursos
   private readonly cursoApi = inject(CursoApi);
   // Navegador de pantallas
@@ -101,6 +107,8 @@ export class GruposPage implements OnInit {
   protected alCrear(grupo: Grupo): void {
     // Cierra el diálogo
     this.dialogoAbierto.set(false);
+    // Confirma que se creó
+    this.avisos.mostrar('Grupo creado');
     // Navega al detalle del grupo
     void this.router.navigate(['/grupos', grupo.id]);
   }
@@ -112,7 +120,12 @@ export class GruposPage implements OnInit {
     // Acepta en la API
     this.invitaciones.aceptar(invitacion.id).subscribe({
       // Si salió bien, abre el grupo
-      next: (grupo) => void this.router.navigate(['/grupos', grupo.id]),
+      next: (grupo) => {
+        // Confirma que entró al grupo
+        this.avisos.mostrar('Invitación aceptada');
+        // Abre el grupo
+        void this.router.navigate(['/grupos', grupo.id]);
+      },
       // Si falló, muestra el motivo
       error: (error: unknown) => this.error.set(mensajeDeError(error)),
     });
@@ -124,7 +137,9 @@ export class GruposPage implements OnInit {
     this.error.set(null);
     // Rechaza en la API
     this.invitaciones.rechazar(invitacion.id).subscribe({
-      // Si falló, muestra el motivo; si salió bien la invitación ya desaparece de la lista
+      // Si salió bien, la invitación ya desapareció de la lista y se confirma
+      next: () => this.avisos.mostrar('Invitación rechazada'),
+      // Si falló, muestra el motivo
       error: (error: unknown) => this.error.set(mensajeDeError(error)),
     });
   }
