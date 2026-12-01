@@ -1,0 +1,62 @@
+# Blueprint de Render: describe la base de datos y la API para crearlas con un solo clic
+databases:
+  # Nombre de la base de datos dentro de Render
+  - name: orvian-db
+    # Nombre real de la base de datos PostgreSQL
+    databaseName: orvian
+    # Usuario propietario de la base de datos
+    user: orvian_app
+    # Plan gratuito: 1 GB, y caduca a los 30 días de creada
+    plan: free
+
+services:
+  # La API es un servicio web
+  - type: web
+    # Nombre del servicio; también forma parte de su dirección pública
+    name: orvian-api
+    # Se construye a partir de un Dockerfile
+    runtime: docker
+    # Plan gratuito: se duerme tras 15 minutos sin tráfico
+    plan: free
+    # Ubicación del Dockerfile dentro del repositorio, que contiene backend y frontend
+    dockerfilePath: ./backend/orvian-api/Dockerfile
+    # Carpeta que se usa como contexto de construcción
+    dockerContext: ./backend/orvian-api
+    # Render consulta esta ruta pública para saber si la API arrancó bien
+    healthCheckPath: /api/health
+    # Variables de entorno: nada sensible se escribe en el código
+    envVars:
+      # Activa el perfil de producción
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Dirección interna de la base de datos, que Render completa sola
+      - key: ORVIAN_DB_HOST
+        fromDatabase:
+          name: orvian-db
+          property: host
+      # Puerto de la base de datos
+      - key: ORVIAN_DB_PORT
+        fromDatabase:
+          name: orvian-db
+          property: port
+      # Nombre de la base de datos
+      - key: ORVIAN_DB_NOMBRE
+        fromDatabase:
+          name: orvian-db
+          property: database
+      # Usuario de la base de datos
+      - key: ORVIAN_DB_USUARIO
+        fromDatabase:
+          name: orvian-db
+          property: user
+      # Contraseña de la base de datos, generada por Render
+      - key: ORVIAN_DB_CLAVE
+        fromDatabase:
+          name: orvian-db
+          property: password
+      # Secreto para firmar los tokens: Render genera un valor aleatorio de 256 bits en Base64
+      - key: ORVIAN_JWT_SECRETO
+        generateValue: true
+      # Dirección del frontend en Netlify; Render la pide al crear el Blueprint
+      - key: ORVIAN_CORS_ORIGENES
+        sync: false

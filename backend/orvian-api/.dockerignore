@@ -1,0 +1,10 @@
+# Resultados de compilaciones anteriores
+target/
+# Historial de Git
+.git/
+# Secretos locales: nunca deben entrar a la imagen
+**/application-local.properties
+# Configuración del editor
+.vscode/
+# Documentación que no hace falta para compilar
+*.md
