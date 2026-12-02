@@ -1,0 +1,41 @@
+# Configuración de Netlify para el frontend de Orvian; el repositorio contiene backend y frontend
+[build]
+  # Carpeta donde Netlify instala las dependencias y ejecuta la compilación
+  base = "frontend/orvian-web"
+  # Genera el entorno a partir de ORVIAN_API_URL y compila Angular
+  command = "npm run build:netlify"
+  # Carpeta con el sitio compilado, relativa a la carpeta base
+  publish = "dist/orvian-web/browser"
+
+[build.environment]
+  # Versión de Node con la que se compila
+  NODE_VERSION = "22"
+  # Mismo modo de instalación de dependencias que usamos en local
+  NPM_FLAGS = "--legacy-peer-deps"
+
+# Aplicación de página única: cualquier ruta devuelve index.html, así recargar /grupos no da 404
+[[redirects]]
+  # Todas las rutas
+  from = "/*"
+  # Siempre se sirve la aplicación
+  to = "/index.html"
+  # 200 reescribe la dirección sin mostrar un cambio en la barra
+  status = 200
+
+# Cabeceras de seguridad para todas las páginas
+[[headers]]
+  # Todas las rutas
+  for = "/*"
+  [headers.values]
+    # Impide que el navegador adivine el tipo de los archivos
+    X-Content-Type-Options = "nosniff"
+    # Impide que otros sitios muestren Orvian dentro de un marco
+    X-Frame-Options = "DENY"
+    # Al salir hacia otros sitios solo se envía el origen, nunca la ruta completa
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    # Desactiva funciones del navegador que la aplicación no usa
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    # Obliga a usar HTTPS durante un año
+    Strict-Transport-Security = "max-age=31536000"
+    # Política de contenido: solo se ejecutan scripts propios y solo se habla con la API en Render
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "build:war": "ng build --configuration production && jar cf dist/orvian.war -C dist/orvian-web/browser ."
+    "build:war": "ng build --configuration production && jar cf dist/orvian.war -C dist/orvian-web/browser .",
+    "build:netlify": "node scripts/generar-entorno-netlify.mjs && ng build --configuration netlify"
   },
   "private": true,
   "packageManager": "npm@10.9.7",

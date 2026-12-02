@@ -25,3 +25,6 @@ Thumbs.db
 /*.png
 /*.jpg
 /*.jpeg
+
+# Entorno de Netlify: se genera durante la compilación a partir de variables de entorno
+frontend/orvian-web/src/environments/environment.netlify.ts
