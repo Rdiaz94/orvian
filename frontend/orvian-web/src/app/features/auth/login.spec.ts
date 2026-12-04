@@ -33,6 +33,8 @@ describe('LoginPage', () => {
     fixture = TestBed.createComponent(LoginPage);
     // Dibuja la pantalla
     fixture.detectChanges();
+    // Responde a la comprobación de la API que se hace al abrir la pantalla
+    http.expectOne((peticion) => peticion.url.endsWith('/api/health')).flush({ estado: 'ok' });
   });
 
   // Comprueba que no quedaron peticiones sin atender y restaura lo simulado

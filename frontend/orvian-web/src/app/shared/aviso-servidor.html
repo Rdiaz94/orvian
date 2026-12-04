@@ -1,0 +1,9 @@
+@if (estado.despertando()) {
+  <!-- Aviso de estado: el lector de pantalla lo anuncia sin interrumpir -->
+  <div class="alert alert-info d-flex gap-2 align-items-start" role="status">
+    <!-- Indicador de espera, decorativo -->
+    <span class="spinner-border spinner-border-sm mt-1 flex-shrink-0" aria-hidden="true"></span>
+    <!-- Explicación para quien espera -->
+    <div><strong>Conectando con el servidor…</strong> Si nadie lo usó en los últimos minutos, puede tardar uno o dos minutos en despertar. No cierres la página: en cuanto responda podrás continuar.</div>
+  </div>
+}

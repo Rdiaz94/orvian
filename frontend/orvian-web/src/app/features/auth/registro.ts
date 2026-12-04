@@ -1,7 +1,7 @@
 // Utilidades de Angular
 import { toSignal } from '@angular/core/rxjs-interop';
 // Utilidades de Angular
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 // Formularios reactivos
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 // Navegación entre pantallas
@@ -19,8 +19,12 @@ import { noEsComun } from '../../core/fortaleza';
 import { MedidorClave } from '../../shared/medidor-clave';
 // Versión vigente de la política de privacidad
 import { VERSION_POLITICA } from '../../core/politica';
+// Estado de la API, para avisar cuando está despertando
+import { EstadoServidor } from '../../core/estado-servidor';
 // Componentes de marca compartidos
 import { ArteAuth } from '../../shared/arte-auth';
+// Aviso de servidor despertando
+import { AvisoServidor } from '../../shared/aviso-servidor';
 import { LogoOrvian } from '../../shared/logo-orvian';
 
 // Pantalla de registro de usuarios nuevos
@@ -28,22 +32,30 @@ import { LogoOrvian } from '../../shared/logo-orvian';
   // Nombre de la etiqueta HTML
   selector: 'app-registro',
   // Componentes y módulos que usa su plantilla
-  imports: [ReactiveFormsModule, RouterLink, ArteAuth, LogoOrvian, MedidorClave],
+  imports: [ReactiveFormsModule, RouterLink, ArteAuth, AvisoServidor, LogoOrvian, MedidorClave],
   // Archivo de la plantilla
   templateUrl: './registro.html',
   // Archivo de los estilos, compartidos con el login
   styleUrl: './auth.scss',
 })
-export class RegistroPage {
+export class RegistroPage implements OnInit {
   // Constructor de formularios con campos que nunca son nulos
   private readonly fb = inject(NonNullableFormBuilder);
   // Servicio de sesión
   private readonly auth = inject(AuthService);
   // Navegador de pantallas
   private readonly router = inject(Router);
+  // Estado de la API
+  private readonly servidor = inject(EstadoServidor);
 
   // Versión de la política que se muestra junto a la casilla
   protected readonly version = VERSION_POLITICA;
+  // Al abrir la pantalla se consulta la API, para que empiece a despertar mientras la persona escribe
+  ngOnInit(): void {
+    // Comprueba la API
+    this.servidor.comprobar();
+  }
+
   // Indica si la contraseña se muestra en texto claro
   protected readonly verClave = signal(false);
   // Indica si se está enviando el formulario

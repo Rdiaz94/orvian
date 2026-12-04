@@ -11,6 +11,9 @@
       <!-- Subtítulo -->
       <p class="text-secondary mb-4">Usa tu correo universitario</p>
 
+      <!-- Aviso que aparece solo si la API tarda en responder -->
+      <app-aviso-servidor />
+
       @if (expirada) {
         <!-- Aviso de sesión vencida -->
         <div class="alert alert-warning" role="alert">Tu sesión venció. Inicia sesión de nuevo.</div>

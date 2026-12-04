@@ -11,6 +11,9 @@
       <!-- Subtítulo -->
       <p class="text-secondary mb-4">Solo te tomará un minuto</p>
 
+      <!-- Aviso que aparece solo si la API tarda en responder -->
+      <app-aviso-servidor />
+
       @if (error(); as mensaje) {
         <!-- Error devuelto por la API -->
         <div class="alert alert-danger" role="alert">{{ mensaje }}</div>

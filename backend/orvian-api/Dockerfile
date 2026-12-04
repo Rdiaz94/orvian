@@ -23,5 +23,5 @@ ENV SPRING_PROFILES_ACTIVE=prod
 USER orvian
 # Puerto por defecto; en Render se toma de la variable PORT
 EXPOSE 8080
-# Arranca la aplicación; limita la memoria de la JVM al 70 % y usa el recolector más liviano, pensado para los 512 MB del plan gratuito
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+UseSerialGC", "-jar", "app.war"]
+# Arranca la aplicación; limita la memoria de la JVM al 70 %, usa el recolector más liviano y el compilador rápido (arranca antes con poca CPU), pensado para el plan gratuito
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-jar", "app.war"]
