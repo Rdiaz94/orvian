@@ -1,117 +1,110 @@
-# Guía de instalación de Orvian
+# Guía de instalación de Orvian (para cada integrante)
 
-Esta guía resume lo necesario para ejecutar Orvian en tu computadora. Tiempo estimado: 30 a 45 minutos la primera vez. Para el contexto del proyecto, consulta el [README](../README.md).
+Tiempo estimado: 45 a 60 minutos la primera vez. Trabaja en una carpeta **sin espacios ni tildes**, por ejemplo `C:\Proyectos\orvian`.
 
-> Trabaja en una carpeta **sin espacios ni tildes**, por ejemplo `C:\Proyectos\orvian`.
+## 1. Programas que debes instalar
 
-## 1. Requisitos
-
-| Programa | Versión | Cómo comprobarlo |
+| Programa | Versión | Cómo comprobar |
 |---|---|---|
-| Git | Cualquiera reciente | `git --version` |
-| JDK | **17** | `java -version` |
-| Maven | 3.9 o superior | `mvn -v` (debe mostrar Java 17) |
-| Node.js | 22 LTS o superior | `node -v` |
-| PostgreSQL + pgAdmin 4 | 16, 17 o 18 (puerto 5432) | Abrir pgAdmin y conectar |
+| Git | cualquiera reciente | `git --version` |
+| JDK | **17** (Temurin u Oracle) | `java -version` debe decir 17 |
+| Maven | 3.9 o superior | `mvn -v` debe mostrar Java 17 |
+| Node.js | 22 LTS (mínimo 20.19) | `node -v` |
+| PostgreSQL con pgAdmin 4 | 16, 17 o 18, puerto 5432 | pgAdmin abre y conecta |
+| Visual Studio Code | reciente | con las extensiones Extension Pack for Java, Spring Boot Extension Pack y Angular Language Service |
 
-En Windows, si no tienes `JAVA_HOME` ni Maven en el `PATH`, usa los scripts `scripts\configurar_java17.bat` y `scripts\configurar_maven.bat` (clic derecho, **Ejecutar como administrador**). No instalan nada: solo configuran las variables. Después, cierra y vuelve a abrir las terminales y VS Code.
+Notas: configura la variable `JAVA_HOME` apuntando al JDK 17 y agrega las carpetas `bin` de Java y de Maven al `PATH`. Si tienes varias versiones de Java, `mvn -v` debe mostrar la 17. Anota la contraseña del usuario administrador `postgres` que eliges al instalar PostgreSQL.
 
-## 2. Clonar el repositorio
+## 2. Descargar el proyecto
 
-```bash
-git clone <https://github.com/Rdiaz94/orvian>
-cd orvian
 ```
+cd C:\Proyectos
+git clone https://github.com/USUARIO/orvian.git
+cd orvian
+git checkout -b feature/mi-primera-tarea
+```
+
+(La dirección exacta te la da quien creó el repositorio.)
 
 ## 3. Crear la base de datos
 
-1. En pgAdmin, conéctate con el usuario `postgres` y abre una **Query Tool** sobre la base `postgres`.
-2. Abre `base_datos/01_crear_base.sql`, cambia `CAMBIAR_CLAVE` por una contraseña tuya y ejecuta **cada instrucción por separado** (selecciónala y pulsa F5).
-3. Esto crea el usuario `orvian_app` y la base `orvian`. Recuerda la contraseña: la pide el paso siguiente.
+1. Abre pgAdmin y conéctate al servidor con el usuario `postgres`.
+2. Abre `base_datos/01_crear_base.sql`, cambia `CAMBIAR_CLAVE` por **una contraseña tuya** y ejecuta **cada instrucción por separado** (selecciónala y pulsa F5).
+3. Recuerda esa contraseña: la usarás en el paso siguiente.
 
-## 4. Configuración local (secretos)
+## 4. Crear tu configuración local (secretos)
 
-```bash
+```
 powershell -ExecutionPolicy Bypass -File scripts\preparar_entorno_local.ps1
 ```
 
-Te pide la contraseña del paso 3 y genera `backend/orvian-api/src/main/resources/application-local.properties`, con un secreto de tokens propio. **Ese archivo es privado: nunca se sube a Git** (ya está en `.gitignore`).
+Te pide la contraseña del paso 3 y genera `application-local.properties` con un secreto propio. **Ese archivo es privado: nunca se sube a Git.**
 
 ## 5. Arrancar el backend
 
-```bash
-cd backend/orvian-api
+```
+cd backend\orvian-api
 mvn clean test
 mvn spring-boot:run
 ```
 
-- `mvn clean test` debe terminar en `BUILD SUCCESS` (**168 pruebas**).
-- La API queda en `http://localhost:8080`. Comprueba `http://localhost:8080/api/health`.
-- En el primer arranque, Hibernate **crea las 7 tablas solo**. Deja la terminal abierta.
-- Documentación interactiva (solo en desarrollo): `http://localhost:8080/swagger-ui.html`.
+- `mvn clean test` debe terminar con `BUILD SUCCESS` (todas las pruebas en verde).
+- El backend queda en `http://localhost:8080`. Comprueba `http://localhost:8080/api/health`.
+- En el primer arranque Hibernate **crea las tablas solo**. Déjalo corriendo.
 
 ## 6. Crear las cuentas de prueba
 
-Con el backend ya arrancado una vez, abre en pgAdmin una **Query Tool sobre la base `orvian`**, pega el contenido de `base_datos/02_usuarios_de_prueba.sql` y ejecútalo.
+En pgAdmin, abre Query Tool sobre la base `orvian`, pega el contenido de `base_datos/02_usuarios_de_prueba.sql` y ejecútalo. Quedan:
 
 | Correo | Contraseña | Rol |
 |---|---|---|
-| `ana@correo.com` | `Clave-123456` | Administradora |
-| `luis@correo.com` | `Clave-654321` | Estudiante |
+| ana@correo.com | Clave-123456 | Administrador |
+| luis@correo.com | Clave-654321 | Estudiante |
 
-Son cuentas **solo para desarrollo**. Para volver administradora una cuenta propia (registrada desde la pantalla), ejecuta:
-
-```sql
-UPDATE usuarios SET rol = 'ADMIN' WHERE correo = 'tu.correo@uni.pe';
-```
+Son cuentas **solo para desarrollo**. Para tu propio administrador: regístrate en la pantalla y ejecuta
+`UPDATE usuarios SET rol = 'ADMIN' WHERE correo = 'tu.correo@uni.pe';`
 
 ## 7. Arrancar el frontend
 
 En otra terminal:
 
-```bash
-cd frontend/orvian-web
+```
+cd frontend\orvian-web
 npm install
 npm test -- --watch=false
 npm start
 ```
 
-- Si `npm install` falla por dependencias, usa `npm install --legacy-peer-deps`.
-- `npm test` debe dar **132 pruebas**.
-- Abre `http://localhost:4200` e inicia sesión con una cuenta de prueba.
+Si `npm install` falla por dependencias, usa `npm install --legacy-peer-deps`. Abre `http://localhost:4200` e inicia sesión con una cuenta de prueba.
 
-## 8. Comprobar que todo funciona
+## 8. Prueba completa de la API (opcional)
 
-Prueba rápida en pantalla, con dos ventanas del navegador (una normal para Ana y otra de incógnito para Luis):
+Con el backend corriendo:
 
-1. Ana crea un grupo e **invita** a `luis@correo.com`.
-2. Luis ve una insignia en **Grupos**, abre la bandeja y **acepta** la invitación.
-3. Ana crea una tarea del grupo y se la asigna a Luis.
-
-Verificación completa de la API (con el backend corriendo):
-
-```bash
+```
 powershell -ExecutionPolicy Bypass -File probar_api.ps1
 ```
 
-Debe terminar con **155 correctas, 0 fallidas**. Si la repites muchas veces seguidas aparece el límite de intentos de inicio de sesión (429): espera 15 minutos o reinicia el backend.
+Debe terminar con `138 correctas, 0 fallidas`. Si lo repites muchas veces seguidas aparece el límite de intentos de inicio de sesión (429): espera 15 minutos o reinicia el backend.
+
+## 9. Documentación de la API
+
+Con el backend corriendo: `http://localhost:8080/swagger-ui.html`.
 
 ## Problemas frecuentes
 
 | Síntoma | Causa y solución |
 |---|---|
-| `password authentication failed for user "orvian_app"` | La contraseña del paso 4 no es la del paso 3. Borra `application-local.properties` y repite el paso 4. |
-| El backend no arranca y menciona el secreto JWT | Falta `application-local.properties`: repite el paso 4. |
-| `Port 8080 was already in use` | Otro programa usa el puerto 8080: ciérralo. |
-| `release version 17 not supported` | Maven usa otro JDK: revisa `JAVA_HOME` y `mvn -v`. |
-| El login dice que no se pudo conectar | El backend no está corriendo. |
-| Al registrarte: «contraseña demasiado común» | Es la política de contraseñas: usa una más larga y menos predecible. |
-| Al registrarte no deja continuar | Marca la casilla de la política de privacidad. |
-| Cientos de advertencias amarillas en VS Code | Son del analizador de nulos de Java y no son errores. Agrega `"java.compile.nullAnalysis.mode": "disabled"` a la configuración del espacio de trabajo. |
+| `password authentication failed for user "orvian_app"` | La contraseña del paso 4 no es la del paso 3. Borra `application-local.properties` y repite el paso 4 |
+| `Falta el secreto JWT` al arrancar | No existe `application-local.properties`: repite el paso 4 |
+| `Port 8080 was already in use` | Otro programa usa el puerto 8080 (por ejemplo Tomcat): ciérralo |
+| `release version 17 not supported` | Maven usa otro JDK: revisa `JAVA_HOME` y `mvn -v` |
+| El login del frontend dice "No se pudo conectar" | El backend no está corriendo |
+| Aparecen cientos de advertencias amarillas en VS Code | Son del analizador de nulos, no son errores |
 
-## Reglas para colaborar
+## Reglas de trabajo
 
-1. Una rama por tarea: `git checkout -b feature/nombre-de-la-tarea`.
-2. Antes de subir cambios, `mvn clean test` y `npm test -- --watch=false` deben pasar.
-3. Revisa `git status` antes de `git add`: nunca deben aparecer `application-local.properties`, `node_modules`, `target`, contraseñas ni capturas con datos sensibles.
-4. Cada integrante usa su **propia** base de datos local.
+1. Crea una rama por tarea y sube con `git push -u origin feature/nombre`.
+2. Antes de subir: `mvn clean test` y `npm test -- --watch=false` en verde.
+3. Antes de `git add`, revisa `git status`: nunca deben aparecer `application-local.properties`, `node_modules`, `target`, contraseñas ni capturas.
+4. Cada persona tiene su **propia** base de datos local: lo que hagas en la tuya no afecta a las demás.
